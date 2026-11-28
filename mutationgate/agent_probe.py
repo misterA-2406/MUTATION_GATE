@@ -85,6 +85,7 @@ class AgentProbe:
 
     def _execute_agent_probe(self, task_spec, solution_code, test_code) -> AgentProbeResult:
         """Execute the agent probe logic."""
+        start_time = time.time()
 
         # Since we don't have SWE-agent installed, use a Python-based
         # approach that attempts to solve the task by examining the code and
@@ -125,8 +126,8 @@ class AgentProbe:
             # The "agent" approach: try to modify the solution to make tests pass
             # within the timeout
 
-            original_cwd = os.getcwd()
-            os.chdir(tmp)
+            env = os.environ.copy()
+            env["PYTHONPATH"] = str(tmp) + os.pathsep + env.get("PYTHONPATH", "")
 
             attempts = 0
             pass_fail = "error"
@@ -135,12 +136,14 @@ class AgentProbe:
 
             try:
                 # Strategy: try to run the tests and see what happens
-                # This simulates what an agent would do
+                # Supports both pytest and unittest formats
                 result = subprocess.run(
-                    ["python", "-m", "unittest", "test_solution", "-v"],
+                    ["python", "-m", "pytest", "test_solution.py", "-v"],
+                    cwd=str(tmp),
                     capture_output=True,
                     text=True,
-                    timeout=self.config.timeout_seconds
+                    timeout=self.config.timeout_seconds,
+                    env=env
                 )
 
                 test_output = result.stdout
@@ -162,8 +165,6 @@ class AgentProbe:
                 test_output = ""
                 error_output = str(e)
                 attempts = 1
-            finally:
-                os.chdir(original_cwd)
 
         # Collect token info (approximate, since we're not calling a real API)
         token_info = None
@@ -188,6 +189,8 @@ class AgentProbe:
             "timeout_seconds": self.config.timeout_seconds,
             "attempts": attempts
         }
+
+        execution_time = round(time.time() - start_time, 3)
 
         return AgentProbeResult(
             task_id=task_id,

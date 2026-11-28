@@ -10,6 +10,7 @@ from enum import Enum
 
 
 class TestGenerationStrategy(Enum):
+    __test__ = False
     RULE_BASED = "rule_based"
     TEMPLATE_FILL = "template_fill"
     LLM = "llm"
@@ -18,6 +19,7 @@ class TestGenerationStrategy(Enum):
 @dataclass
 class TestCase:
     """A single test case generated from task requirements."""
+    __test__ = False
     test_id: str
     name: str
     problem_description: str
@@ -31,6 +33,7 @@ class TestCase:
 @dataclass
 class TestSuite:
     """A suite of test cases for a task."""
+    __test__ = False
     task_id: str
     suite_name: str
     test_cases: List[TestCase] = field(default_factory=list)
@@ -42,6 +45,7 @@ class TestSuite:
 @dataclass
 class TestFactoryConfig:
     """Configuration for test generation."""
+    __test__ = False
     include_fixtures: bool = True
     include_setup: bool = True
     require_assertions: bool = True
@@ -51,6 +55,7 @@ class TestFactoryConfig:
 
 class TestFactory:
     """Generates pytest test suites from TaskSpec requirements using rule-based strategies."""
+    __test__ = False
 
     def __init__(self, config: TestFactoryConfig = None):
         self.config = config or TestFactoryConfig()
@@ -80,6 +85,9 @@ class TestFactory:
         # Map test cases to requirements
         if self.config.map_to_requirements and spec.requirements:
             self._map_tests_to_requirements(test_cases, spec.requirements, mapped_requirements)
+        elif not self.config.map_to_requirements:
+            for tc in test_cases:
+                tc.requirements_mapped = []
 
         # Ensure each test has at least one assertion
         for tc in test_cases:
@@ -379,6 +387,7 @@ class TestFactory:
 
 class TestValidator:
     """Validates generated test suites against reference solutions."""
+    __test__ = False
 
     def __init__(self, reference_solution: Optional[Any] = None):
         """Initialize validator.
@@ -438,6 +447,20 @@ class TestValidator:
         test_suite.validation_result = results
 
         return results
+
+    def _has_assertion(self, test_code: str) -> bool:
+        """Check if test code contains an assertion."""
+        assert_patterns = ["assert ", "assertEqual", "assertTrue", "assertFalse",
+                          "pytest.raises", "unittest.TestCase.assert"]
+        return any(re.search(pattern, test_code) for pattern in assert_patterns)
+
+    def _is_trivially_true(self, test_code: str) -> bool:
+        """Check if test is trivially true."""
+        trivial_patterns = [
+            r"assert True\b",
+            r"assert 1 == 1\b",
+        ]
+        return any(re.search(pattern, test_code) for pattern in trivial_patterns)
 
     def _validate_test_case(self, tc: TestCase, reference_code: Optional[str] = None) -> Dict[str, Any]:
         """Validate a single test case."""

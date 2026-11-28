@@ -1,21 +1,35 @@
 """Test suite for B-M1: Repository Ingestion."""
 
 import sys
-sys.path.insert(0, '.')
-
 import json
+from pathlib import Path
+import pytest
 from mutationgate.ingestion import RepositoryIngestor, CandidateTask
+from mutationgate.test_fixtures import create_calculator_test_repo, create_package_test_repo
 
 
-def test_calculator_repo():
+def get_calculator_repo(calculator_repo_path=None) -> str:
+    if calculator_repo_path:
+        return calculator_repo_path
+    return str(create_calculator_test_repo())
+
+
+def get_package_repo(package_repo_path=None) -> str:
+    if package_repo_path:
+        return package_repo_path
+    return str(create_package_test_repo())
+
+
+def test_calculator_repo(calculator_repo_path=None):
     """Test ingestion of calculator test repo."""
+    repo_path = get_calculator_repo(calculator_repo_path)
     ingestor = RepositoryIngestor()
-    metadata = ingestor.ingest_repository('/tmp/test_python_repo')
+    metadata = ingestor.ingest_repository(repo_path)
 
     # Verify metadata
     assert metadata.name == "test_python_repo"
     assert metadata.language == "python"
-    assert metadata.has_tests == False
+    assert metadata.has_tests is False
     assert "calculator.py" in metadata.python_files
     assert len(metadata.modules) == 1
     assert metadata.modules[0] == "calculator.py"
@@ -43,18 +57,16 @@ def test_calculator_repo():
     feature_candidate = feature_candidates[0]
     assert "planned" in feature_candidate.title.lower() or "feature" in feature_candidate.title.lower()
 
-    print("✓ calculator repo test passed")
-    return True
 
-
-def test_package_repo():
+def test_package_repo(package_repo_path=None):
     """Test ingestion of package test repo with existing tests."""
+    repo_path = get_package_repo(package_repo_path)
     ingestor = RepositoryIngestor()
-    metadata = ingestor.ingest_repository('/tmp/test_python_repo2')
+    metadata = ingestor.ingest_repository(repo_path)
 
     # Verify metadata
     assert metadata.name == "test_python_repo2"
-    assert metadata.has_tests == True
+    assert metadata.has_tests is True
     assert len(metadata.test_files) == 2
     assert "test_main.py" in metadata.test_files
     assert "test_utils.py" in metadata.test_files
@@ -64,21 +76,18 @@ def test_package_repo():
     # Since repo has tests, should not generate test candidates for tested modules
     candidates = ingestor.extract_candidate_tasks(metadata)
     test_candidates = [c for c in candidates if c.task_type == "test"]
-    # No untested modules, so no test candidates
     assert len(test_candidates) == 0
 
     # Should still have feature candidate from README
     feature_candidates = [c for c in candidates if c.task_type == "feature"]
     assert len(feature_candidates) == 1
 
-    print("✓ package repo test passed")
-    return True
 
-
-def test_candidate_structure():
+def test_candidate_structure(calculator_repo_path=None):
     """Verify CandidateTask structure is correct."""
+    repo_path = get_calculator_repo(calculator_repo_path)
     ingestor = RepositoryIngestor()
-    metadata = ingestor.ingest_repository('/tmp/test_python_repo')
+    metadata = ingestor.ingest_repository(repo_path)
     candidates = ingestor.extract_candidate_tasks(metadata)
 
     for candidate in candidates:
@@ -107,27 +116,20 @@ def test_candidate_structure():
         assert isinstance(candidate.acceptance_criteria, list)
         assert isinstance(candidate.constraints, list)
 
-    print("✓ candidate structure test passed")
-    return True
-
 
 def test_invalid_repo():
     """Test handling of invalid repository paths."""
     ingestor = RepositoryIngestor()
 
-    try:
+    with pytest.raises(ValueError, match="does not exist"):
         ingestor.ingest_repository('/nonexistent/path/that/does/not/exist')
-        assert False, "Should have raised ValueError"
-    except ValueError as e:
-        assert "does not exist" in str(e)
-        print("✓ invalid repo handling test passed")
-        return True
 
 
-def test_output_serialization():
+def test_output_serialization(calculator_repo_path=None):
     """Test that output can be serialized to JSON."""
+    repo_path = get_calculator_repo(calculator_repo_path)
     ingestor = RepositoryIngestor()
-    metadata = ingestor.ingest_repository('/tmp/test_python_repo')
+    metadata = ingestor.ingest_repository(repo_path)
     candidates = ingestor.extract_candidate_tasks(metadata)
 
     output = {
@@ -171,9 +173,6 @@ def test_output_serialization():
     assert parsed["metadata"]["name"] == "test_python_repo"
     assert len(parsed["candidates"]) == 2
 
-    print("✓ output serialization test passed")
-    return True
-
 
 if __name__ == "__main__":
     print("Running B-M1 tests...\n")
@@ -193,12 +192,12 @@ if __name__ == "__main__":
         try:
             test()
             passed += 1
+            print(f"✓ {test.__name__} passed")
         except Exception as e:
             print(f"✗ {test.__name__} FAILED: {e}")
             failed += 1
 
     print(f"\n=== Results: {passed} passed, {failed} failed ===")
-
     if failed == 0:
         print("All B-M1 tests PASSED!")
         sys.exit(0)

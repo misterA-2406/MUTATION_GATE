@@ -22,6 +22,7 @@ ENV/
 # Temporary and log files
 *.tmp
 *.log
+*_output.json
 mutationgate_repos/
 temp/
 tmp/

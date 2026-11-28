@@ -3,7 +3,7 @@
 **Project:** MutationGate (ProofForge team)  
 **Hackathon:** Innodata AI Hackathon 2026 — Coding Task Factory  
 **Deadline:** December 6, 2026, 11:59 PM IST  
-**Current Phase:** B-M6 Complete → B-M7 Next  
+**Current Phase:** Step 1 Baseline Stabilized (B-M1 to B-M7 Verified) → B-M8 Next  
 
 ---
 
@@ -11,18 +11,18 @@
 
 | Milestone | Status | Completed | Notes |
 |---|---|---|---|
-| **Research & Novelty Audit** | ✅ Complete | Nov 27 | All 11 research files + revised recommendation |
-| **B-M1: Repository Ingestion** | ✅ Complete | Nov 27 | Local repo ingestion, AST extraction, candidate tasks |
-| **B-M2: Task Specification** | ✅ Complete | Nov 27 | TaskSpec builder, validator, JSON export |
-| **B-M3: Reference Solution** | ✅ Complete | Nov 27 | ReferenceSolution dataclass, sandboxed execution, template generator |
-| **B-M4: Test Factory** | ✅ Complete | Nov 27 | Rule-based pytest generation, test validator |
-| **B-M5: Mutation Diagnostics** | ✅ Complete | Nov 27 | Bounded rule-based mutation, MutationResult with disclaimer |
-| **B-M6: OracleShield Static Checks** | ✅ Complete | Nov 27 | 5 static validation checks with synthetic verification |
-| **B-M7: Agent Probe** | ⏳ Next | | Mini-SWE-agent integration |
-| **B-M8: Quality Gate** | ⏳ Pending | | Triad gate logic |
-| **B-M9: Calibration Pilot** | ⏳ Pending | | Mutation score vs agent outcomes |
-| **B-M10: Dashboard** | ⏳ Pending | | React UI for pipeline visualization |
-| **B-M11: Final Integration** | ⏳ Pending | | End-to-end, demo, submission |
+| **Research & Novelty Audit** | ✅ Complete | Nov 27 | All 12 research files + revised recommendation |
+| **B-M1: Repository Ingestion** | ✅ Verified | Nov 28 | Ingestion, AST extraction, candidate tasks (`test_b_m1.py` 5/5 pass) |
+| **B-M2: Task Specification** | ✅ Verified | Nov 28 | TaskSpec builder, 7 validator rules, JSON export (`test_b_m2.py` 10/10 pass) |
+| **B-M3: Reference Solution** | ✅ Verified | Nov 28 | ReferenceSolution, SandboxExecutor, template generator (`test_b_m3.py` 8/8 pass) |
+| **B-M4: Test Factory** | ✅ Verified | Nov 28 | Rule-based pytest generation, TestValidator (`test_b_m4.py` 9/9 pass) |
+| **B-M5: Mutation Diagnostics** | ✅ Verified | Nov 28 | Bounded AST mutation, real mutant sandbox execution (`test_b_m5.py` 6/6 pass) |
+| **B-M6: OracleShield Static Checks** | ✅ Verified | Nov 28 | 5 anti-cheating static semantic checks (`test_b_m6.py` 6/6 pass) |
+| **B-M7: Agent Probe** | ✅ Verified | Nov 28 | Single-agent evaluation loop, quota/timeout guards (`test_b_m7.py` 4/4 pass) |
+| **B-M8: Quality Gate (Triad)** | ⏳ Next | | Triad gate logic (Mutation + OracleShield + Agent Probe) |
+| **B-M9: Calibration Pilot** | ⏳ Pending | | Batch experiment (mutation score vs. agent outcomes) |
+| **B-M10: Dashboard** | ⏳ Pending | | FastAPI backend + Web UI for pipeline visualization |
+| **B-M11: Final Integration** | ⏳ Pending | | End-to-end, demo packaging, submission |
 
 ---
 

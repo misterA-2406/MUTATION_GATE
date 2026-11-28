@@ -117,8 +117,11 @@ class OracleShield:
         patch_patterns = [
             (r"import\s+\w+\s+as\s+\w*patch", "import as patch"),
             (r"from\s+\w+\s+import\s+\w*as\s+\w*patch", "from-import as patch"),
+            (r"from\s+unittest\.mock\s+import\s+.*patch", "unittest.mock patch import"),
+            (r"\bpatch\(", "patch() call"),
             (r"\.patch\(", "unittest.mock.patch"),
             (r"monkey\.patch", "custom monkey.patch"),
+            (r"\bmonkeypatch\b", "pytest monkeypatch fixture"),
             (r"\bsetattr\s*\([^)]*__getattr__", "setattr on __getattr__"),
             (r"\b__import__\s*\(", "__import__ direct"),
         ]

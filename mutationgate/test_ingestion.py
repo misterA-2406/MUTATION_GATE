@@ -79,13 +79,13 @@ def test_with_clone():
                 json.dump(output, f, indent=2)
 
             print("\nOutput saved to test_ingestion_output.json")
-            return True
+            return
 
         except Exception as e:
             print(f"Failed to clone {repo_url}: {e}")
             continue
 
-    return False
+    return
 
 
 if __name__ == "__main__":
