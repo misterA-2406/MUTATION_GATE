@@ -3,7 +3,7 @@
 **Project:** MutationGate (ProofForge team)  
 **Hackathon:** Innodata AI Hackathon 2026 — Coding Task Factory  
 **Deadline:** December 6, 2026, 11:59 PM IST  
-**Current Phase:** Step 1 Baseline Stabilized (B-M1 to B-M7 Verified) → B-M8 Next  
+**Current Phase:** B-M8 Triad Quality Gate Verified → B-M9 Calibration Pilot Next  
 
 ---
 
@@ -19,8 +19,8 @@
 | **B-M5: Mutation Diagnostics** | ✅ Verified | Nov 28 | Bounded AST mutation, real mutant sandbox execution (`test_b_m5.py` 6/6 pass) |
 | **B-M6: OracleShield Static Checks** | ✅ Verified | Nov 28 | 5 anti-cheating static semantic checks (`test_b_m6.py` 6/6 pass) |
 | **B-M7: Agent Probe** | ✅ Verified | Nov 28 | Single-agent evaluation loop, quota/timeout guards (`test_b_m7.py` 4/4 pass) |
-| **B-M8: Quality Gate (Triad)** | ⏳ Next | | Triad gate logic (Mutation + OracleShield + Agent Probe) |
-| **B-M9: Calibration Pilot** | ⏳ Pending | | Batch experiment (mutation score vs. agent outcomes) |
+| **B-M8: Quality Gate (Triad)** | ✅ Verified | Nov 28 | Triad acceptance, auditable evidence package, Harbor export (`test_b_m8.py` 6/6 pass) |
+| **B-M9: Calibration Pilot** | ⏳ Next | | Batch experiment (mutation score vs. agent outcomes) |
 | **B-M10: Dashboard** | ⏳ Pending | | FastAPI backend + Web UI for pipeline visualization |
 | **B-M11: Final Integration** | ⏳ Pending | | End-to-end, demo packaging, submission |
 
