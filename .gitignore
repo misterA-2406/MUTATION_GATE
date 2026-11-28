@@ -1,0 +1,31 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Pytest / Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environments & secrets
+.env
+.env.*
+*.env
+venv/
+env/
+ENV/
+*.pem
+*.key
+*.token
+
+# Temporary and log files
+*.tmp
+*.log
+mutationgate_repos/
+temp/
+tmp/
+
+# OS specific
+.DS_Store
+Thumbs.db
