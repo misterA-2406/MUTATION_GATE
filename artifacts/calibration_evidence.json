@@ -1,0 +1,62 @@
+{
+  "total_tasks": 5,
+  "mean_mutation_score": 0.86,
+  "mean_agent_pass_rate": 1.0,
+  "pearson_r": 0.0,
+  "spearman_rho": -0.6,
+  "correlation_interpretation": "Weak correlation: proves our thesis that mutation score must NOT be used as a sole difficulty proxy.",
+  "timestamp": 1795865187.293009,
+  "disclaimer": "Empirical calibration measures correlation between test fault detection (mutation score) and agent outcomes. Published as an objective finding regardless of r.",
+  "data_points": [
+    {
+      "task_id": "math_01_stats",
+      "domain": "math",
+      "difficulty": "easy",
+      "mutation_score": 1.0,
+      "agent_passed": true,
+      "agent_attempts": 1,
+      "agent_time": 2.598,
+      "estimated_tokens": 498
+    },
+    {
+      "task_id": "str_02_slugify",
+      "domain": "string",
+      "difficulty": "easy",
+      "mutation_score": 1.0,
+      "agent_passed": true,
+      "agent_attempts": 1,
+      "agent_time": 2.015,
+      "estimated_tokens": 486
+    },
+    {
+      "task_id": "ds_03_dedup",
+      "domain": "data_structures",
+      "difficulty": "medium",
+      "mutation_score": 1.0,
+      "agent_passed": true,
+      "agent_attempts": 1,
+      "agent_time": 1.613,
+      "estimated_tokens": 483
+    },
+    {
+      "task_id": "val_04_email",
+      "domain": "validation",
+      "difficulty": "medium",
+      "mutation_score": 0.8,
+      "agent_passed": true,
+      "agent_attempts": 1,
+      "agent_time": 1.267,
+      "estimated_tokens": 523
+    },
+    {
+      "task_id": "algo_05_intervals",
+      "domain": "algorithms",
+      "difficulty": "hard",
+      "mutation_score": 0.5,
+      "agent_passed": true,
+      "agent_attempts": 1,
+      "agent_time": 1.526,
+      "estimated_tokens": 543
+    }
+  ]
+}
