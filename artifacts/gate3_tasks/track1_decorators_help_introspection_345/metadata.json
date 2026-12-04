@@ -1,0 +1,40 @@
+{
+  "task_id": "track1_decorators_help_introspection_345",
+  "title": "Add click.help_json_option decorator for structured JSON CLI help output",
+  "approved_repo_id": "pallets/click",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "changed_files": [
+    "src/click/decorators.py",
+    "src/click/__init__.py"
+  ],
+  "content_hashes": {
+    "instruction_sha256": "ba41d975c0b7bcf9ad7a3e75f575a397eacf5692118139b9e651ad5b23702cc4",
+    "patch_sha256": "f0b10229770ac4e4727506ad35d1f5ca4807eeb93815358806a0a7f1228dd17e",
+    "feature_test_sha256": "6f67bcae785ee6be38ad5de40561775e553fb43bb3923af6f06011e40c1604ed",
+    "regression_list_sha256": "9338fd60ef77f9cf1a31d3f4fa5369bb7101d501938edd291f58d113146561e9"
+  },
+  "preflight": {
+    "passed": true,
+    "novelty_ok": true,
+    "patch_applies_ok": true,
+    "untouched_feature_fails": true,
+    "untouched_regression_passes": true,
+    "patched_feature_passes": true,
+    "patched_regression_passes": true,
+    "leak_check_ok": true,
+    "details": {
+      "untouched_feature_rc": 1,
+      "untouched_regression_rc": 0,
+      "patched_feature_rc": 0,
+      "patched_regression_rc": 0,
+      "attempt": 1
+    }
+  },
+  "generation_metadata": {
+    "attempt": 1,
+    "seed": 345,
+    "task_type": "help_introspection",
+    "subsystem": "cli_help_serialization",
+    "public_interface": "click.help_json_option"
+  }
+}

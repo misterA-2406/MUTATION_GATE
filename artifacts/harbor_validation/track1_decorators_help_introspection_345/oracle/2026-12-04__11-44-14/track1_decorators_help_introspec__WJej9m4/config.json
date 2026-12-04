@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "artifacts\\generated_tasks\\track1_decorators_help_introspection_345"
+    },
+    "trial_name": "track1_decorators_help_introspec__WJej9m4",
+    "trials_dir": "artifacts\\harbor_validation\\track1_decorators_help_introspection_345\\oracle\\2026-12-04__11-44-14",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "2fc18646-38c1-4075-8ccc-1b169298aff9"
+}

@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "artifacts\\generated_tasks\\track1_types_new_param_type_42"
+    },
+    "trial_name": "track1_types_new_param_type_42__sSicKm6",
+    "trials_dir": "artifacts\\harbor_validation\\track1_types_new_param_type_42\\nop\\2026-12-04__11-44-58",
+    "agent": {
+        "name": "nop"
+    },
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "ea809c9e-4ced-494a-af56-a50a7df6ba9a"
+}

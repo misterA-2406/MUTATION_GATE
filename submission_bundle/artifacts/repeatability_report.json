@@ -1,0 +1,40 @@
+{
+  "same_seed_deterministic": true,
+  "different_seed_varies": true,
+  "seed_a": 42,
+  "seed_b": 99,
+  "same_seed_table": [
+    {
+      "task": "calculate:write_tests",
+      "seed": 42,
+      "run1_solution_sha": "4baf64518cf6",
+      "run2_solution_sha": "4baf64518cf6",
+      "run1_verdict": "ACCEPTED",
+      "run2_verdict": "ACCEPTED",
+      "identical": true
+    },
+    {
+      "task": "add:add_feature",
+      "seed": 42,
+      "run1_solution_sha": "7500cbd15ac3",
+      "run2_solution_sha": "7500cbd15ac3",
+      "run1_verdict": "ACCEPTED",
+      "run2_verdict": "ACCEPTED",
+      "identical": true
+    },
+    {
+      "task": "divide:fix_bug",
+      "seed": 42,
+      "run1_solution_sha": "bd0ae52a222d",
+      "run2_solution_sha": "bd0ae52a222d",
+      "run1_verdict": "ACCEPTED",
+      "run2_verdict": "ACCEPTED",
+      "identical": true
+    }
+  ],
+  "seed_b_plans": [
+    "plan_calculator_calculate_edge_case_99",
+    "plan_calculator_add_refactor_200",
+    "plan_calculator_divide_write_tests_301"
+  ]
+}

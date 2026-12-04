@@ -8,7 +8,7 @@ Integrates with Quality Gate (B-M8) as one of three signals.
 """
 
 import os
-import subprocess
+import sys
 import tempfile
 import time
 import json
@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Any
 from pathlib import Path
 from enum import Enum
+
+from mutationgate.sandbox import run_sandboxed_command, scrubbed_env
 
 
 class AgentModel(Enum):
@@ -40,6 +42,7 @@ class AgentProbeResult:
     # Approximate token counts (if API not available, mark as estimated)
     token_info_estimated: bool = True
     reproducibility_metadata: Dict[str, Any] = field(default_factory=dict)
+    runner_name: str = "template-only"
 
 
 @dataclass
@@ -50,6 +53,7 @@ class AgentProbeConfig:
     max_retries: int = 1  # one attempt per the single-agent policy
     sandbox_dir: Optional[str] = None  # temp dir for execution
     capture_output: bool = True
+    runner_name: str = "template-only"  # "template-only", "naive_baseline", "llm"
 
 
 class AgentProbe:
@@ -97,12 +101,37 @@ class AgentProbe:
         task_id = task_spec.task_id
 
         # Write the task materials to a temporary directory
+        runner_name = self.config.runner_name
+        candidate_solution = solution_code
+        if runner_name == "naive_baseline":
+            # Naive baseline deliberately emits a minimal stub that should fail real tests
+            candidate_solution = (
+                "def __getattr__(name):\n"
+                "    return lambda *args, **kwargs: None\n"
+            )
+        elif runner_name == "llm":
+            api_key = os.environ.get("MUTATIONGATE_LLM_API_KEY") or os.environ.get("OPENAI_API_KEY")
+            if not api_key:
+                return AgentProbeResult(
+                    task_id=task_spec.task_id,
+                    agent_model=agent_model,
+                    pass_fail="error",
+                    execution_time=round(time.time() - start_time, 3),
+                    attempts=0,
+                    test_results="",
+                    error_info="Live LLM agent probe unavailable: no API key configured.",
+                    token_info={"token_source": "unavailable_no_api_key"},
+                    token_info_estimated=False,
+                    reproducibility_metadata={"runner_name": "llm", "live_llm": False},
+                    runner_name="llm",
+                )
+
         with tempfile.TemporaryDirectory(prefix="mutationgate_agent_") as tmpdir:
             tmp = Path(tmpdir)
 
             # Write the solution code
             solution_path = tmp / "solution.py"
-            solution_path.write_text(solution_code, encoding="utf-8")
+            solution_path.write_text(candidate_solution, encoding="utf-8")
 
             # Write the test code
             test_path = tmp / "test_solution.py"
@@ -122,49 +151,25 @@ class AgentProbe:
                 "complexity_estimate": task_spec.complexity_estimate
             }, indent=2), encoding="utf-8")
 
-            # Change to the temp dir and try to run the tests
-            # The "agent" approach: try to modify the solution to make tests pass
-            # within the timeout
-
-            env = os.environ.copy()
-            env["PYTHONPATH"] = str(tmp) + os.pathsep + env.get("PYTHONPATH", "")
-
-            attempts = 0
-            pass_fail = "error"
-            test_output = ""
-            error_output = ""
-
-            try:
-                # Strategy: try to run the tests and see what happens
-                # Supports both pytest and unittest formats
-                result = subprocess.run(
-                    ["python", "-m", "pytest", "test_solution.py", "-v"],
-                    cwd=str(tmp),
-                    capture_output=True,
-                    text=True,
-                    timeout=self.config.timeout_seconds,
-                    env=env
-                )
-
-                test_output = result.stdout
-                error_output = result.stderr
-                attempts = 1
-
-                if result.returncode == 0:
-                    pass_fail = "pass"
-                else:
-                    pass_fail = "fail"
-
-            except subprocess.TimeoutExpired:
+            attempts = 1
+            res = run_sandboxed_command(
+                [sys.executable, "-m", "pytest", "test_solution.py", "-v"],
+                cwd=tmp,
+                timeout=self.config.timeout_seconds,
+                env=scrubbed_env(pythonpath=tmp),
+                cpu_limit_s=self.config.timeout_seconds + 2,
+            )
+            test_output = res.stdout
+            error_output = res.stderr
+            if res.timed_out:
                 pass_fail = "timeout"
                 test_output = f"Execution timed out after {self.config.timeout_seconds}s"
-                error_output = test_output
-                attempts = 1
-            except Exception as e:
+            elif res.error is not None:
                 pass_fail = "error"
-                test_output = ""
-                error_output = str(e)
-                attempts = 1
+            elif res.returncode == 0:
+                pass_fail = "pass"
+            else:
+                pass_fail = "fail"
 
         # Collect token info (approximate, since we're not calling a real API)
         token_info = None
@@ -178,7 +183,12 @@ class AgentProbe:
             "estimated_input_tokens": estimated_input_tokens,
             "estimated_output_tokens": estimated_output_tokens,
             "total_estimated_tokens": estimated_input_tokens + estimated_output_tokens,
-            "token_source": "code_size_based_estimation"
+            "token_source": "code_size_based_estimation",
+            "telemetry_mode": (
+                "naive_baseline_stub"
+                if runner_name == "naive_baseline"
+                else "reference_solution_sanity_check_not_live_llm"
+            ),
         }
 
         # Reproducibility metadata
@@ -202,7 +212,8 @@ class AgentProbe:
             error_info=error_output,
             token_info=token_info,
             token_info_estimated=token_info_estimated,
-            reproducibility_metadata=reproducibility_metadata
+            reproducibility_metadata=reproducibility_metadata,
+            runner_name=runner_name,
         )
 
 

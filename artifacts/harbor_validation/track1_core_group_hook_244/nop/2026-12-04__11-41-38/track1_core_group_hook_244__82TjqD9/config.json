@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "artifacts\\generated_tasks\\track1_core_group_hook_244"
+    },
+    "trial_name": "track1_core_group_hook_244__82TjqD9",
+    "trials_dir": "artifacts\\harbor_validation\\track1_core_group_hook_244\\nop\\2026-12-04__11-41-38",
+    "agent": {
+        "name": "nop"
+    },
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "b7a6ca3f-dffd-47c7-b236-4fa982a67b2e"
+}

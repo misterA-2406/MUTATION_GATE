@@ -1,0 +1,39 @@
+{
+  "task_id": "track1_core_group_hook_244",
+  "title": "Add Group.pre_invoke() lifecycle hook before subcommand execution",
+  "approved_repo_id": "pallets/click",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "changed_files": [
+    "src/click/core.py"
+  ],
+  "content_hashes": {
+    "instruction_sha256": "ae767eaa3a003c52cacc6328778b9d60185fcf79fb06c24da3dfd10eafc10032",
+    "patch_sha256": "aa513129de4a4d227d40b93bf077edf53552811a14410dc669ad32f43ca73334",
+    "feature_test_sha256": "aebf332b784b863326bed60356df06453076df9ee451ad9b4ce8ed318cd7a143",
+    "regression_list_sha256": "ed857da8474bd669f15172362b5250b4ab80ba375c9fd12b8349dad088f2beaf"
+  },
+  "preflight": {
+    "passed": true,
+    "novelty_ok": true,
+    "patch_applies_ok": true,
+    "untouched_feature_fails": true,
+    "untouched_regression_passes": true,
+    "patched_feature_passes": true,
+    "patched_regression_passes": true,
+    "leak_check_ok": true,
+    "details": {
+      "untouched_feature_rc": 1,
+      "untouched_regression_rc": 0,
+      "patched_feature_rc": 0,
+      "patched_regression_rc": 0,
+      "attempt": 1
+    }
+  },
+  "generation_metadata": {
+    "attempt": 1,
+    "seed": 244,
+    "task_type": "group_hook",
+    "subsystem": "command_dispatch_lifecycle",
+    "public_interface": "Group.pre_invoke()"
+  }
+}

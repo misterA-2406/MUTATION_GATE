@@ -15,6 +15,7 @@ Produces:
 
 import os
 import json
+import random
 import time
 import math
 from pathlib import Path
@@ -53,6 +54,7 @@ class TaskCalibrationResult:
     agent_attempts: int
     agent_time: float
     estimated_tokens: int
+    runner_name: str = "template-only"
 
 
 @dataclass
@@ -66,18 +68,46 @@ class CalibrationReport:
     correlation_interpretation: str
     results: List[TaskCalibrationResult]
     timestamp: float = field(default_factory=time.time)
+    pearson_valid: bool = False
+    spearman_valid: bool = False
+    pearson_status: str = "undefined"
+    spearman_status: str = "undefined"
+    x_unique_values: int = 0
+    y_unique_values: int = 0
+    x_variance: float = 0.0
+    y_variance: float = 0.0
+    pearson_ci_95: Optional[List[float]] = None
+    spearman_ci_95: Optional[List[float]] = None
+    exploratory: bool = True
+    statistical_limitations: List[str] = field(default_factory=list)
     disclaimer: str = (
-        "Empirical calibration measures correlation between test fault detection "
-        "(mutation score) and agent outcomes. Published as an objective finding regardless of r."
+        "Empirical calibration measures observed association between test fault detection "
+        "(mutation score) and agent outcomes. Undefined correlations (e.g., constant binary "
+        "outcomes) and small sample sizes are reported explicitly without overclaiming."
     )
 
     def to_dict(self) -> Dict[str, Any]:
         return {
             "total_tasks": self.total_tasks,
+            "sample_size": self.total_tasks,
             "mean_mutation_score": round(self.mean_mutation_score, 3),
             "mean_agent_pass_rate": round(self.mean_agent_pass_rate, 3),
-            "pearson_r": round(self.pearson_r, 3),
-            "spearman_rho": round(self.spearman_rho, 3),
+            "pearson_r": round(self.pearson_r, 3) if self.pearson_valid else None,
+            "spearman_rho": round(self.spearman_rho, 3) if self.spearman_valid else None,
+            "pearson_valid": self.pearson_valid,
+            "spearman_valid": self.spearman_valid,
+            "pearson_status": self.pearson_status,
+            "spearman_status": self.spearman_status,
+            "pearson_ci_95": self.pearson_ci_95,
+            "spearman_ci_95": self.spearman_ci_95,
+            "exploratory": self.exploratory,
+            "variation": {
+                "x_unique_values": self.x_unique_values,
+                "y_unique_values": self.y_unique_values,
+                "x_variance": round(self.x_variance, 6),
+                "y_variance": round(self.y_variance, 6),
+            },
+            "statistical_limitations": self.statistical_limitations,
             "correlation_interpretation": self.correlation_interpretation,
             "timestamp": self.timestamp,
             "disclaimer": self.disclaimer,
@@ -86,7 +116,10 @@ class CalibrationReport:
                     "task_id": r.task_id,
                     "domain": r.domain,
                     "difficulty": r.difficulty,
+                    "runner_name": r.runner_name,
                     "mutation_score": r.mutation_score,
+                    "mutants_killed": r.mutants_killed,
+                    "mutants_executed": r.mutants_executed,
                     "agent_passed": r.agent_passed,
                     "agent_attempts": r.agent_attempts,
                     "agent_time": r.agent_time,
@@ -236,6 +269,36 @@ def test_merge_no_overlap():
 
         return pool
 
+    @staticmethod
+    def get_expanded_pool(min_tasks: int = 20) -> List[BenchmarkTaskItem]:
+        """Build an expanded >=20 task calibration pool across >=3 repos and 5 domains."""
+        from mutationgate.ingestion import RepositoryIngestor
+        from mutationgate.planner import TaskPlanner
+        from mutationgate.generators import TemplateGenerator
+        from scripts.fetch_sample_repos import ensure_sample_repos
+
+        pool = CalibrationPool.get_standard_pool()
+        ingestor = RepositoryIngestor()
+        planner = TaskPlanner(seed=42)
+        gen = TemplateGenerator()
+        for rp in ensure_sample_repos():
+            meta = ingestor.ingest_repository(str(rp))
+            for p in planner.plan(meta, max_tasks=5):
+                b = gen.generate(p, meta)
+                pool.append(
+                    BenchmarkTaskItem(
+                        task_id=b.spec.task_id,
+                        title=b.spec.title,
+                        domain=p.domain,
+                        difficulty_intended=p.difficulty,
+                        solution_code=b.reference_solution,
+                        test_code=b.test_code,
+                        module_name="solution",
+                        spec=b.spec,
+                    )
+                )
+        return pool[:max(min_tasks, len(pool))]
+
 
 class CalibrationRunner:
     """Executes the calibration experiment and computes statistical metrics."""
@@ -245,20 +308,22 @@ class CalibrationRunner:
         self.mutation_runner = MutationRunner(self.mutation_config)
         self.agent_probe = AgentProbe(AgentProbeConfig(timeout_seconds=10))
 
-    def run_pilot(self, tasks: Optional[List[BenchmarkTaskItem]] = None) -> CalibrationReport:
-        """Run calibration over the provided or default task pool."""
+    def run_pilot(
+        self,
+        tasks: Optional[List[BenchmarkTaskItem]] = None,
+        runners: Optional[List[str]] = None,
+    ) -> CalibrationReport:
+        """Run calibration over the provided or default task pool across specified runners."""
         pool = tasks or CalibrationPool.get_standard_pool()
+        runner_names = runners or ["template-only"]
         task_results: List[TaskCalibrationResult] = []
 
         for item in pool:
-            # 1. Run Mutation Diagnostics
             mut_res = self.mutation_runner.run_mutation(
                 solution_code=item.solution_code,
                 test_code=item.test_code,
                 module_name=item.module_name
             )
-
-            # 2. Run Agent Probe
             spec = item.spec or TaskSpec(
                 task_id=item.task_id,
                 title=item.title,
@@ -272,29 +337,34 @@ class CalibrationRunner:
                 acceptance_criteria=[f"Passes tests for {item.title}"],
                 task_type="feature"
             )
-            agent_res = self.agent_probe.run(
-                task_spec=spec,
-                solution_code=item.solution_code,
-                test_code=item.test_code
-            )
-
-            task_results.append(TaskCalibrationResult(
-                task_id=item.task_id,
-                domain=item.domain,
-                difficulty=item.difficulty_intended,
-                mutation_score=mut_res.mutation_score,
-                mutants_killed=mut_res.mutants_killed,
-                mutants_executed=mut_res.mutants_executed,
-                agent_passed=(agent_res.pass_fail == "pass"),
-                agent_attempts=agent_res.attempts,
-                agent_time=round(agent_res.execution_time, 3),
-                estimated_tokens=agent_res.token_info.get("total_estimated_tokens", 0) if agent_res.token_info else 0
-            ))
+            for r_name in runner_names:
+                probe = AgentProbe(AgentProbeConfig(timeout_seconds=10, runner_name=r_name))
+                agent_res = probe.run(
+                    task_spec=spec,
+                    solution_code=item.solution_code,
+                    test_code=item.test_code
+                )
+                task_results.append(TaskCalibrationResult(
+                    task_id=f"{item.task_id}__{r_name}" if len(runner_names) > 1 else item.task_id,
+                    domain=item.domain,
+                    difficulty=item.difficulty_intended,
+                    mutation_score=mut_res.mutation_score,
+                    mutants_killed=mut_res.mutants_killed,
+                    mutants_executed=mut_res.mutants_executed,
+                    agent_passed=(agent_res.pass_fail == "pass"),
+                    agent_attempts=agent_res.attempts,
+                    agent_time=round(agent_res.execution_time, 3),
+                    estimated_tokens=agent_res.token_info.get("total_estimated_tokens", 0) if agent_res.token_info else 0,
+                    runner_name=r_name,
+                ))
 
         # Compute statistics
         n = len(task_results)
         if n == 0:
-            return CalibrationReport(0, 0.0, 0.0, 0.0, 0.0, "No data", [])
+            return CalibrationReport(
+                0, 0.0, 0.0, 0.0, 0.0, "No calibration data available.", [],
+                statistical_limitations=["Sample size n=0: no tasks executed."]
+            )
 
         mean_mut = sum(r.mutation_score for r in task_results) / n
         mean_pass = sum(1.0 if r.agent_passed else 0.0 for r in task_results) / n
@@ -302,16 +372,67 @@ class CalibrationRunner:
         # Correlation between mutation score and agent outcomes
         x_vals = [r.mutation_score for r in task_results]
         y_vals = [1.0 if r.agent_passed else 0.0 for r in task_results]
+
+        x_unique = len(set(round(v, 6) for v in x_vals))
+        y_unique = len(set(y_vals))
+        x_var = sum((v - mean_mut) ** 2 for v in x_vals) / n
+        y_var = sum((v - mean_pass) ** 2 for v in y_vals) / n
+
+        is_constant_x = x_unique < 2 or x_var == 0.0
+        is_constant_y = y_unique < 2 or y_var == 0.0
+
         pearson_r = self._compute_pearson_r(x_vals, y_vals)
         spearman_rho = self._compute_spearman_rho(x_vals, y_vals)
 
-        # Objective interpretation
-        if abs(pearson_r) >= 0.7:
-            interp = "Strong empirical correlation between mutation diagnostics and agent solve outcomes."
-        elif abs(pearson_r) >= 0.4:
-            interp = "Moderate correlation: mutation score provides a useful diagnostic signal alongside agent probes."
+        limitations: List[str] = []
+        if n < 10:
+            limitations.append(
+                f"Small sample size (n={n}): exploratory pilot only; insufficient statistical power to confirm population-level claims."
+            )
+        if is_constant_y:
+            outcome_label = "passed" if mean_pass == 1.0 else "failed"
+            limitations.append(
+                f"Constant binary outcome (all {n} tasks {outcome_label}, y_variance=0.0): Pearson r and Spearman rho are mathematically undefined."
+            )
+        if is_constant_x:
+            limitations.append(
+                "Constant mutation score (x_variance=0.0): Pearson r and Spearman rho are mathematically undefined."
+            )
+
+        if is_constant_x or is_constant_y:
+            pearson_valid = False
+            spearman_valid = False
+            pearson_status = "undefined_constant_outcome" if is_constant_y else "undefined_constant_predictor"
+            spearman_status = pearson_status
+            interp = (
+                f"Correlation undefined on n={n} tasks: "
+                f"{'agent outcome is constant (zero variance)' if is_constant_y else 'mutation score is constant (zero variance)'}. "
+                "Cannot support correlation claims."
+            )
+        elif n < 3:
+            pearson_valid = False
+            spearman_valid = False
+            pearson_status = "insufficient_sample"
+            spearman_status = "insufficient_sample"
+            interp = f"Insufficient sample size (n={n} < 3) for meaningful correlation analysis."
         else:
-            interp = "Weak correlation: proves our thesis that mutation score must NOT be used as a sole difficulty proxy."
+            pearson_valid = True
+            spearman_valid = True
+            pearson_status = "computed"
+            spearman_status = "computed"
+            sample_note = " (exploratory small-sample observation; not hypothesis proof)" if n < 10 else ""
+            if abs(pearson_r) >= 0.7:
+                interp = f"Observed strong linear association (n={n}, r={pearson_r:.2f}){sample_note}."
+            elif abs(pearson_r) >= 0.4:
+                interp = f"Observed moderate linear association (n={n}, r={pearson_r:.2f}){sample_note}."
+            else:
+                interp = f"Observed weak linear association (n={n}, r={pearson_r:.2f}){sample_note}."
+
+        pearson_ci_95: Optional[List[float]] = None
+        spearman_ci_95: Optional[List[float]] = None
+        if pearson_valid and n >= 10:
+            pearson_ci_95 = self._bootstrap_ci(x_vals, y_vals, self._compute_pearson_r, seed=42)
+            spearman_ci_95 = self._bootstrap_ci(x_vals, y_vals, self._compute_spearman_rho, seed=42)
 
         return CalibrationReport(
             total_tasks=n,
@@ -320,8 +441,36 @@ class CalibrationRunner:
             pearson_r=pearson_r,
             spearman_rho=spearman_rho,
             correlation_interpretation=interp,
-            results=task_results
+            results=task_results,
+            pearson_valid=pearson_valid,
+            spearman_valid=spearman_valid,
+            pearson_status=pearson_status,
+            spearman_status=spearman_status,
+            x_unique_values=x_unique,
+            y_unique_values=y_unique,
+            x_variance=x_var,
+            y_variance=y_var,
+            pearson_ci_95=pearson_ci_95,
+            spearman_ci_95=spearman_ci_95,
+            exploratory=True,
+            statistical_limitations=limitations,
         )
+
+    @staticmethod
+    def _bootstrap_ci(x: List[float], y: List[float], fn, n_boot: int = 400, seed: int = 42) -> List[float]:
+        """Compute deterministic 95% bootstrap confidence interval."""
+        rng = random.Random(seed)
+        n = len(x)
+        vals = []
+        for _ in range(n_boot):
+            idxs = [rng.randrange(n) for _ in range(n)]
+            bx = [x[i] for i in idxs]
+            by = [y[i] for i in idxs]
+            vals.append(fn(bx, by))
+        vals.sort()
+        lo = vals[int(0.025 * len(vals))]
+        hi = vals[int(0.975 * len(vals))]
+        return [round(lo, 3), round(hi, 3)]
 
     @staticmethod
     def _compute_pearson_r(x: List[float], y: List[float]) -> float:
@@ -344,16 +493,23 @@ class CalibrationRunner:
 
     @staticmethod
     def _compute_spearman_rho(x: List[float], y: List[float]) -> float:
-        """Compute Spearman rank correlation coefficient rho."""
+        """Compute Spearman rank correlation coefficient rho with average-tie ranking."""
         n = len(x)
         if n < 2:
             return 0.0
 
-        def rank(vals):
+        def rank(vals: List[float]) -> List[float]:
             indexed = sorted((v, i) for i, v in enumerate(vals))
             ranks = [0.0] * n
-            for r, (_, original_idx) in enumerate(indexed):
-                ranks[original_idx] = float(r + 1)
+            i = 0
+            while i < n:
+                j = i
+                while j + 1 < n and indexed[j + 1][0] == indexed[i][0]:
+                    j += 1
+                avg_rank = (i + j) / 2.0 + 1.0
+                for k in range(i, j + 1):
+                    ranks[indexed[k][1]] = avg_rank
+                i = j + 1
             return ranks
 
         rx = rank(x)
@@ -390,8 +546,13 @@ class CalibrationRunner:
         scatter = ax.scatter(x, y, c=colors, s=120, edgecolors="white", linewidth=1.5, zorder=3)
 
         # Labels & Grid
+        if report.pearson_valid and report.spearman_valid:
+            corr_subtitle = f"n = {report.total_tasks} | Pearson r = {report.pearson_r:.2f} | Spearman ρ = {report.spearman_rho:.2f}"
+        else:
+            corr_subtitle = f"n = {report.total_tasks} | Correlation: N/A ({report.pearson_status})"
+
         ax.set_title(
-            f"MutationGate Empirical Calibration Curve\nPearson r = {report.pearson_r:.2f} | Spearman ρ = {report.spearman_rho:.2f}",
+            f"MutationGate Empirical Calibration Curve\n{corr_subtitle}",
             color="#F8FAFC", fontsize=12, pad=12, fontweight="bold"
         )
         ax.set_xlabel("Mutation Score (Fault Detection Effectiveness)", color="#CBD5E1", fontsize=10)

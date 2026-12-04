@@ -1,0 +1,39 @@
+{
+  "task_id": "track1_core_context_lifecycle_446",
+  "title": "Add Context(default_map_file=...) for JSON/TOML configuration defaults",
+  "approved_repo_id": "pallets/click",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "changed_files": [
+    "src/click/core.py"
+  ],
+  "content_hashes": {
+    "instruction_sha256": "4107b2e7104a94dcac3c279f3f1230caa7443cebc290f75573572a2fc298891b",
+    "patch_sha256": "c46bf2a464c25ab63299fde74919072d07e775c4601aae18fa3f1123dea0c3ef",
+    "feature_test_sha256": "0db878c47399ef0b2c335b4c4a41ae11335ce346f7aa3a1eac5cc2012e6ebdfd",
+    "regression_list_sha256": "a64602fe056b8e67f0201a816ea518d158c27090cf256bace1b8a73b8d42ecd7"
+  },
+  "preflight": {
+    "passed": true,
+    "novelty_ok": true,
+    "patch_applies_ok": true,
+    "untouched_feature_fails": true,
+    "untouched_regression_passes": true,
+    "patched_feature_passes": true,
+    "patched_regression_passes": true,
+    "leak_check_ok": true,
+    "details": {
+      "untouched_feature_rc": 1,
+      "untouched_regression_rc": 0,
+      "patched_feature_rc": 0,
+      "patched_regression_rc": 0,
+      "attempt": 1
+    }
+  },
+  "generation_metadata": {
+    "attempt": 1,
+    "seed": 446,
+    "task_type": "context_lifecycle",
+    "subsystem": "context_configuration_precedence",
+    "public_interface": "Context(default_map_file=...)"
+  }
+}

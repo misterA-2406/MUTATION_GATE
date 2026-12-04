@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "artifacts\\generated_tasks\\track1_core_group_hook_244"
+    },
+    "trial_name": "track1_core_group_hook_244__nJ8hAhh",
+    "trials_dir": "artifacts\\harbor_validation\\track1_core_group_hook_244\\oracle\\2026-12-04__11-42-19",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "20f67733-5373-4d55-b2f5-09f221934596"
+}

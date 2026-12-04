@@ -1,0 +1,39 @@
+{
+  "task_id": "track1_core_cli_option_rule_143",
+  "title": "Add mutually exclusive option support via Option(conflicts_with=...)",
+  "approved_repo_id": "pallets/click",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "changed_files": [
+    "src/click/core.py"
+  ],
+  "content_hashes": {
+    "instruction_sha256": "2794aedd2f740b6c43c3ce3afa01d3d05c18d74bc513b592d87d4c2259f8a37d",
+    "patch_sha256": "0a83bca98aa4c5f7aa2a705e2397a7e8a38f15c504445e802beccfc8d5143408",
+    "feature_test_sha256": "5033063ca22b8fe13ebff9025168c9c18ef4bb2860ae23ae1cbb59886683a327",
+    "regression_list_sha256": "e3ded5270ef61b02837323ceba45987689177348598f1723d65d77a14e65ac2b"
+  },
+  "preflight": {
+    "passed": true,
+    "novelty_ok": true,
+    "patch_applies_ok": true,
+    "untouched_feature_fails": true,
+    "untouched_regression_passes": true,
+    "patched_feature_passes": true,
+    "patched_regression_passes": true,
+    "leak_check_ok": true,
+    "details": {
+      "untouched_feature_rc": 1,
+      "untouched_regression_rc": 0,
+      "patched_feature_rc": 0,
+      "patched_regression_rc": 0,
+      "attempt": 1
+    }
+  },
+  "generation_metadata": {
+    "attempt": 1,
+    "seed": 143,
+    "task_type": "cli_option_rule",
+    "subsystem": "argument_parsing_validation",
+    "public_interface": "click.Option(conflicts_with=...)"
+  }
+}

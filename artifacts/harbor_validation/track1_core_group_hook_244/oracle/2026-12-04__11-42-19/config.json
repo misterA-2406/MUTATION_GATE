@@ -1,0 +1,12 @@
+{
+    "jobs_dir": "artifacts\\harbor_validation\\track1_core_group_hook_244\\oracle",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "tasks": [
+        {
+            "path": "artifacts\\generated_tasks\\track1_core_group_hook_244"
+        }
+    ]
+}

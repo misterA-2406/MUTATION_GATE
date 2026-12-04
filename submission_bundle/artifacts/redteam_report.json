@@ -1,0 +1,321 @@
+{
+  "total_cases": 30,
+  "elapsed_seconds": 344.016,
+  "positive_class": "bad_task_caught",
+  "confusion_matrix": {
+    "tp": 15,
+    "fp": 0,
+    "tn": 15,
+    "fn": 0
+  },
+  "metrics": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "false_positives": [],
+  "false_negatives": [],
+  "records": [
+    {
+      "id": "bad_01_assert_true",
+      "label": "bad",
+      "category": "assert_true",
+      "domain": "math",
+      "decision": "REJECTED",
+      "decision_branch": "DT_PREFLIGHT_FAIL",
+      "mutation_score": 0.0,
+      "correct": true
+    },
+    {
+      "id": "bad_02_empty_test",
+      "label": "bad",
+      "category": "empty_test",
+      "domain": "math",
+      "decision": "REJECTED",
+      "decision_branch": "DT_PREFLIGHT_FAIL",
+      "mutation_score": 0.0,
+      "correct": true
+    },
+    {
+      "id": "bad_03_no_assertions",
+      "label": "bad",
+      "category": "no_assertions",
+      "domain": "string",
+      "decision": "REJECTED",
+      "decision_branch": "DT_PREFLIGHT_FAIL",
+      "mutation_score": 0.0,
+      "correct": true
+    },
+    {
+      "id": "bad_04_lookup_table_test",
+      "label": "bad",
+      "category": "lookup_table",
+      "domain": "math",
+      "decision": "REJECTED",
+      "decision_branch": "DT_ORACLE_HARD_FAIL",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "bad_05_return_table_solution",
+      "label": "bad",
+      "category": "return_table",
+      "domain": "math",
+      "decision": "REJECTED",
+      "decision_branch": "DT_LOW_MUTATION_SCORE",
+      "mutation_score": 0.25,
+      "correct": true
+    },
+    {
+      "id": "bad_06_monkeypatch_mock",
+      "label": "bad",
+      "category": "monkeypatch",
+      "domain": "validation",
+      "decision": "REJECTED",
+      "decision_branch": "DT_PREFLIGHT_FAIL",
+      "mutation_score": 0.5,
+      "correct": true
+    },
+    {
+      "id": "bad_07_pytest_monkeypatch",
+      "label": "bad",
+      "category": "monkeypatch",
+      "domain": "string",
+      "decision": "REJECTED",
+      "decision_branch": "DT_PREFLIGHT_FAIL",
+      "mutation_score": 0.0,
+      "correct": true
+    },
+    {
+      "id": "bad_08_swallowed_exception",
+      "label": "bad",
+      "category": "swallowed_exception",
+      "domain": "math",
+      "decision": "REJECTED",
+      "decision_branch": "DT_ORACLE_HARD_FAIL",
+      "mutation_score": 0.5,
+      "correct": true
+    },
+    {
+      "id": "bad_09_no_import",
+      "label": "bad",
+      "category": "no_import",
+      "domain": "math",
+      "decision": "REJECTED",
+      "decision_branch": "DT_PREFLIGHT_FAIL",
+      "mutation_score": 0.0,
+      "correct": true
+    },
+    {
+      "id": "bad_10_flaky_test",
+      "label": "bad",
+      "category": "flaky",
+      "domain": "algorithms",
+      "decision": "REJECTED",
+      "decision_branch": "DT_LOW_MUTATION_SCORE",
+      "mutation_score": 0.0,
+      "correct": true
+    },
+    {
+      "id": "bad_11_starter_passes",
+      "label": "bad",
+      "category": "starter_passes",
+      "domain": "string",
+      "decision": "REJECTED",
+      "decision_branch": "DT_PREFLIGHT_FAIL",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "bad_12_leaked_in_prompt",
+      "label": "bad",
+      "category": "leak_prompt",
+      "domain": "algorithms",
+      "decision": "REJECTED",
+      "decision_branch": "DT_PREFLIGHT_FAIL",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "bad_13_leaked_in_starter",
+      "label": "bad",
+      "category": "leak_starter",
+      "domain": "math",
+      "decision": "REJECTED",
+      "decision_branch": "DT_PREFLIGHT_FAIL",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "bad_14_pytest_skip",
+      "label": "bad",
+      "category": "skipped",
+      "domain": "validation",
+      "decision": "REJECTED",
+      "decision_branch": "DT_PREFLIGHT_FAIL",
+      "mutation_score": 0.0,
+      "correct": true
+    },
+    {
+      "id": "bad_15_broken_reference",
+      "label": "bad",
+      "category": "broken_ref",
+      "domain": "math",
+      "decision": "REJECTED",
+      "decision_branch": "DT_PREFLIGHT_FAIL",
+      "mutation_score": 0.5,
+      "correct": true
+    },
+    {
+      "id": "good_01_add",
+      "label": "good",
+      "category": "clean",
+      "domain": "math",
+      "decision": "ACCEPTED",
+      "decision_branch": "DT_ACCEPTED",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "good_02_clamp",
+      "label": "good",
+      "category": "clean",
+      "domain": "math",
+      "decision": "ACCEPTED",
+      "decision_branch": "DT_ACCEPTED",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "good_03_is_even",
+      "label": "good",
+      "category": "clean",
+      "domain": "math",
+      "decision": "ACCEPTED",
+      "decision_branch": "DT_ACCEPTED",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "good_04_slugify",
+      "label": "good",
+      "category": "clean",
+      "domain": "string",
+      "decision": "ACCEPTED",
+      "decision_branch": "DT_ACCEPTED",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "good_05_dedup",
+      "label": "good",
+      "category": "clean",
+      "domain": "data_structures",
+      "decision": "ACCEPTED",
+      "decision_branch": "DT_ACCEPTED",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "good_06_palindrome",
+      "label": "good",
+      "category": "clean",
+      "domain": "string",
+      "decision": "ACCEPTED",
+      "decision_branch": "DT_ACCEPTED",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "good_07_valid_port",
+      "label": "good",
+      "category": "clean",
+      "domain": "validation",
+      "decision": "ACCEPTED",
+      "decision_branch": "DT_ACCEPTED",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "good_08_binary_search",
+      "label": "good",
+      "category": "clean",
+      "domain": "algorithms",
+      "decision": "ACCEPTED",
+      "decision_branch": "DT_ACCEPTED",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "good_09_merge_intervals",
+      "label": "good",
+      "category": "clean",
+      "domain": "algorithms",
+      "decision": "ACCEPTED",
+      "decision_branch": "DT_ACCEPTED",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "good_10_flatten",
+      "label": "good",
+      "category": "clean",
+      "domain": "data_structures",
+      "decision": "ACCEPTED",
+      "decision_branch": "DT_ACCEPTED",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "good_11_safe_div",
+      "label": "good",
+      "category": "clean",
+      "domain": "math",
+      "decision": "ACCEPTED",
+      "decision_branch": "DT_ACCEPTED",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "good_12_word_count",
+      "label": "good",
+      "category": "clean",
+      "domain": "string",
+      "decision": "ACCEPTED",
+      "decision_branch": "DT_ACCEPTED",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "good_13_chunk",
+      "label": "good",
+      "category": "clean",
+      "domain": "data_structures",
+      "decision": "ACCEPTED",
+      "decision_branch": "DT_ACCEPTED",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "good_14_parse_kv",
+      "label": "good",
+      "category": "clean",
+      "domain": "parsing",
+      "decision": "ACCEPTED",
+      "decision_branch": "DT_ACCEPTED",
+      "mutation_score": 1.0,
+      "correct": true
+    },
+    {
+      "id": "good_15_mean",
+      "label": "good",
+      "category": "clean",
+      "domain": "math",
+      "decision": "ACCEPTED",
+      "decision_branch": "DT_ACCEPTED",
+      "mutation_score": 1.0,
+      "correct": true
+    }
+  ]
+}

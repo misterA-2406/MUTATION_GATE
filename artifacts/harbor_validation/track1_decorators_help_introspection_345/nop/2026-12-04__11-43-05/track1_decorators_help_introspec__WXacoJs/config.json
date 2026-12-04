@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "artifacts\\generated_tasks\\track1_decorators_help_introspection_345"
+    },
+    "trial_name": "track1_decorators_help_introspec__WXacoJs",
+    "trials_dir": "artifacts\\harbor_validation\\track1_decorators_help_introspection_345\\nop\\2026-12-04__11-43-05",
+    "agent": {
+        "name": "nop"
+    },
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "81e4c3ba-68eb-4119-8fc9-48454e88590d"
+}

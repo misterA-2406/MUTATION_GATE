@@ -1,0 +1,18 @@
+{
+    "job_name": "2026-12-04__11-47-08",
+    "jobs_dir": "artifacts\\harbor_validation\\track1_core_context_lifecycle_446\\nop",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "agents": [
+        {
+            "name": "nop"
+        }
+    ],
+    "tasks": [
+        {
+            "path": "artifacts\\generated_tasks\\track1_core_context_lifecycle_446"
+        }
+    ]
+}

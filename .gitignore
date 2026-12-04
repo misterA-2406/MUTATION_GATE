@@ -12,12 +12,22 @@ htmlcov/
 .env
 .env.*
 *.env
+.venv/
 venv/
 env/
 ENV/
 *.pem
 *.key
 *.token
+
+# Cloned upstream target repositories (re-cloned via README instructions)
+repos/
+
+# Ephemeral demo/probe Harbor job runs
+artifacts/demo_nop/
+artifacts/demo_oracle/
+artifacts/harbor_validation/probe_nop/
+artifacts/harbor_validation/probe_oracle/
 
 # Temporary and log files
 *.tmp

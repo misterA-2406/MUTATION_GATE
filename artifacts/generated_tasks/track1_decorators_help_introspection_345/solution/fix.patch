@@ -1,0 +1,38 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..00e095f 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -21,6 +21,7 @@ from .decorators import confirmation_option as confirmation_option
+ from .decorators import custom_version_option as custom_version_option
+ from .decorators import group as group
+ from .decorators import help_option as help_option
++from .decorators import help_json_option as help_json_option
+ from .decorators import make_pass_decorator as make_pass_decorator
+ from .decorators import option as option
+ from .decorators import pass_context as pass_context
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..906df83 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -623,3 +623,21 @@ def help_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:
+     kwargs.setdefault("callback", show_help)
+ 
+     return option(*param_decls, **kwargs)
++
++
++def help_json_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:
++    """Pre-configured eager option that prints ``ctx.to_info_dict()`` as JSON and exits."""
++    def show_help_json(ctx: Context, param: Parameter, value: bool) -> None:
++        if value and not ctx.resilient_parsing:
++            import json
++            echo(json.dumps(ctx.to_info_dict(), default=str, indent=2), color=ctx.color)
++            ctx.exit()
++
++    if not param_decls:
++        param_decls = ("--help-json",)
++    kwargs.setdefault("is_flag", True)
++    kwargs.setdefault("expose_value", False)
++    kwargs.setdefault("is_eager", True)
++    kwargs.setdefault("help", _("Show structured JSON help and exit."))
++    kwargs.setdefault("callback", show_help_json)
++    return option(*param_decls, **kwargs)

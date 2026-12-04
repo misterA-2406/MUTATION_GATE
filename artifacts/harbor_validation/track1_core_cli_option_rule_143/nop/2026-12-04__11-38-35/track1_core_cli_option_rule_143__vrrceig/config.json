@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "artifacts\\generated_tasks\\track1_core_cli_option_rule_143"
+    },
+    "trial_name": "track1_core_cli_option_rule_143__vrrceig",
+    "trials_dir": "artifacts\\harbor_validation\\track1_core_cli_option_rule_143\\nop\\2026-12-04__11-38-35",
+    "agent": {
+        "name": "nop"
+    },
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "7893b577-a07c-4d41-90d3-5321f8b16fe4"
+}

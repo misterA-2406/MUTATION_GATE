@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "artifacts\\generated_tasks\\track1_core_cli_option_rule_143"
+    },
+    "trial_name": "track1_core_cli_option_rule_143__aSuzAJv",
+    "trials_dir": "artifacts\\harbor_validation\\track1_core_cli_option_rule_143\\oracle\\2026-12-04__11-39-39",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "a2136c0b-e902-447b-8b67-ae9fc66636ba"
+}

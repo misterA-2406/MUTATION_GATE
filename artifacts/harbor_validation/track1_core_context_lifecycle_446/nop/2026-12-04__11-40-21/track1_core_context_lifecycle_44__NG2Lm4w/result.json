@@ -1,0 +1,104 @@
+{
+    "id": "e98e9a9c-7f50-496e-82ee-49b87f913221",
+    "task_name": "track1_core_context_lifecycle_446",
+    "trial_name": "track1_core_context_lifecycle_44__NG2Lm4w",
+    "trial_uri": "file:///C:/Users/Alence/Downloads/Hackathons/Innodata%20AI%20Hackathon/Innodata%20AI%20Hackathon/artifacts/harbor_validation/track1_core_context_lifecycle_446/nop/2026-12-04__11-40-21/track1_core_context_lifecycle_44__NG2Lm4w",
+    "task_id": {
+        "path": "artifacts\\generated_tasks\\track1_core_context_lifecycle_446"
+    },
+    "source": null,
+    "task_checksum": "22c3deb3b89d7c0423127c9f6b0cc14a8a3b83f4e214ecbf283f83ce519a2b23",
+    "config": {
+        "task": {
+            "path": "artifacts\\generated_tasks\\track1_core_context_lifecycle_446",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "track1_core_context_lifecycle_44__NG2Lm4w",
+        "trials_dir": "artifacts\\harbor_validation\\track1_core_context_lifecycle_446\\nop\\2026-12-04__11-40-21",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "nop",
+            "import_path": null,
+            "model_name": null,
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {},
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": false,
+            "stream": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "4409830e-7ce0-4e61-b945-3ecea2c5bd79",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model_info": null
+    },
+    "agent_result": null,
+    "verifier_result": null,
+    "verifier_environment_mode": "shared",
+    "exception_info": {
+        "exception_type": "RuntimeError",
+        "exception_message": "Docker compose command failed for environment track1_core_context_lifecycle_446. Command: docker compose --project-name track1_core_context_lifecycle_44__ng2lm4w__env --project-directory C:\\Users\\Alence\\Downloads\\Hackathons\\Innodata AI Hackathon\\Innodata AI Hackathon\\artifacts\\generated_tasks\\track1_core_context_lifecycle_446\\environment -f C:\\Users\\Alence\\OneDrive\\ドキュメント\\waste\\tmps6aseh5k\\track1_core_context_lifecycle_44__NG2Lm4w__env-docker-compose-resources.json -f C:\\Users\\Alence\\Downloads\\Hackathons\\Innodata AI Hackathon\\Innodata AI Hackathon\\.venv\\Lib\\site-packages\\harbor\\environments\\docker\\docker-compose-build.yaml -f C:\\Users\\Alence\\OneDrive\\ドキュメント\\waste\\tmpt53rprut\\docker-compose-environment.json -f C:\\Users\\Alence\\OneDrive\\ドキュメント\\waste\\tmp_h7vozqd\\docker-compose-mounts.json build. Return code: 1. Stdout: #1 [internal] load local bake definitions\n#1 reading from stdin 661B done\n#1 DONE 0.0s\n\n#2 [internal] load build definition from Dockerfile\n#2 transferring dockerfile: 413B 0.0s done\n#2 DONE 0.0s\n\n#3 [internal] load metadata for docker.io/library/python:3.12-slim\n#3 ERROR: failed to do request: Head \"https://registry-1.docker.io/v2/library/python/manifests/3.12-slim\": dialing registry-1.docker.io:443 container via direct connection because static system has no HTTPS proxy: connecting to registry-1.docker.io:443: dial tcp: lookup registry-1.docker.io: no such host\n------\n > [internal] load metadata for docker.io/library/python:3.12-slim:\n------\nDockerfile:1\n--------------------\n   1 | >>> FROM python:3.12-slim\n   2 |     \n   3 |     ENV PYTHONDONTWRITEBYTECODE=1 \\\n--------------------\nfailed to solve: python:3.12-slim: failed to resolve source metadata for docker.io/library/python:3.12-slim: failed to do request: Head \"https://registry-1.docker.io/v2/library/python/manifests/3.12-slim\": dialing registry-1.docker.io:443 container via direct connection because static system has no HTTPS proxy: connecting to registry-1.docker.io:443: dial tcp: lookup registry-1.docker.io: no such host\n\nView build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/plzntryubnhomfku8wj6t3z3r\n. Stderr: None. ",
+        "exception_traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\Alence\\Downloads\\Hackathons\\Innodata AI Hackathon\\Innodata AI Hackathon\\.venv\\Lib\\site-packages\\harbor\\trial\\trial.py\", line 606, in run\n    await self._prepare()\n  File \"C:\\Users\\Alence\\Downloads\\Hackathons\\Innodata AI Hackathon\\Innodata AI Hackathon\\.venv\\Lib\\site-packages\\harbor\\trial\\trial.py\", line 645, in _prepare\n    await self._setup_agent_environment()\n  File \"C:\\Users\\Alence\\Downloads\\Hackathons\\Innodata AI Hackathon\\Innodata AI Hackathon\\.venv\\Lib\\site-packages\\harbor\\trial\\trial.py\", line 1849, in _setup_agent_environment\n    await self._start_agent_environment()\n  File \"C:\\Users\\Alence\\Downloads\\Hackathons\\Innodata AI Hackathon\\Innodata AI Hackathon\\.venv\\Lib\\site-packages\\harbor\\trial\\trial.py\", line 1855, in _start_agent_environment\n    await asyncio.wait_for(\n  File \"C:\\Program Files\\WindowsApps\\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\\Lib\\asyncio\\tasks.py\", line 520, in wait_for\n    return await fut\n           ^^^^^^^^^\n  File \"C:\\Users\\Alence\\Downloads\\Hackathons\\Innodata AI Hackathon\\Innodata AI Hackathon\\.venv\\Lib\\site-packages\\harbor\\environments\\docker\\docker.py\", line 1065, in start\n    await self._run_docker_compose_command([\"build\"])\n  File \"C:\\Users\\Alence\\Downloads\\Hackathons\\Innodata AI Hackathon\\Innodata AI Hackathon\\.venv\\Lib\\site-packages\\harbor\\environments\\docker\\docker.py\", line 765, in _run_docker_compose_command\n    raise RuntimeError(\nRuntimeError: Docker compose command failed for environment track1_core_context_lifecycle_446. Command: docker compose --project-name track1_core_context_lifecycle_44__ng2lm4w__env --project-directory C:\\Users\\Alence\\Downloads\\Hackathons\\Innodata AI Hackathon\\Innodata AI Hackathon\\artifacts\\generated_tasks\\track1_core_context_lifecycle_446\\environment -f C:\\Users\\Alence\\OneDrive\\ドキュメント\\waste\\tmps6aseh5k\\track1_core_context_lifecycle_44__NG2Lm4w__env-docker-compose-resources.json -f C:\\Users\\Alence\\Downloads\\Hackathons\\Innodata AI Hackathon\\Innodata AI Hackathon\\.venv\\Lib\\site-packages\\harbor\\environments\\docker\\docker-compose-build.yaml -f C:\\Users\\Alence\\OneDrive\\ドキュメント\\waste\\tmpt53rprut\\docker-compose-environment.json -f C:\\Users\\Alence\\OneDrive\\ドキュメント\\waste\\tmp_h7vozqd\\docker-compose-mounts.json build. Return code: 1. Stdout: #1 [internal] load local bake definitions\n#1 reading from stdin 661B done\n#1 DONE 0.0s\n\n#2 [internal] load build definition from Dockerfile\n#2 transferring dockerfile: 413B 0.0s done\n#2 DONE 0.0s\n\n#3 [internal] load metadata for docker.io/library/python:3.12-slim\n#3 ERROR: failed to do request: Head \"https://registry-1.docker.io/v2/library/python/manifests/3.12-slim\": dialing registry-1.docker.io:443 container via direct connection because static system has no HTTPS proxy: connecting to registry-1.docker.io:443: dial tcp: lookup registry-1.docker.io: no such host\n------\n > [internal] load metadata for docker.io/library/python:3.12-slim:\n------\nDockerfile:1\n--------------------\n   1 | >>> FROM python:3.12-slim\n   2 |     \n   3 |     ENV PYTHONDONTWRITEBYTECODE=1 \\\n--------------------\nfailed to solve: python:3.12-slim: failed to resolve source metadata for docker.io/library/python:3.12-slim: failed to do request: Head \"https://registry-1.docker.io/v2/library/python/manifests/3.12-slim\": dialing registry-1.docker.io:443 container via direct connection because static system has no HTTPS proxy: connecting to registry-1.docker.io:443: dial tcp: lookup registry-1.docker.io: no such host\n\nView build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/plzntryubnhomfku8wj6t3z3r\n. Stderr: None. \n",
+        "occurred_at": "2026-12-04T06:10:28.212938Z"
+    },
+    "started_at": "2026-12-04T06:10:22.689823Z",
+    "finished_at": "2026-12-04T06:10:29.276904Z",
+    "environment_setup": {
+        "started_at": "2026-12-04T06:10:23.145592Z",
+        "finished_at": "2026-12-04T06:10:28.208938Z"
+    },
+    "agent_setup": null,
+    "agent_execution": null,
+    "verifier": null,
+    "step_results": null
+}

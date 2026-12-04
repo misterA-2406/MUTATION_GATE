@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "artifacts\\generated_tasks\\track1_types_new_param_type_42"
+    },
+    "trial_name": "track1_types_new_param_type_42__An46KWY",
+    "trials_dir": "artifacts\\harbor_validation\\track1_types_new_param_type_42\\oracle\\2026-12-04__11-45-38",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "c442c7f2-2b67-4988-bde9-2b22847c9800"
+}

@@ -1,0 +1,3 @@
+[
+  "tests/test_feature_help_json.py::test_help_json_option_outputs_schema_without_running_command"
+]

@@ -1,0 +1,4 @@
+[
+  "tests/test_feature_pre_invoke.py::test_group_pre_invoke_order_and_params",
+  "tests/test_feature_pre_invoke.py::test_group_pre_invoke_abort_blocks_subcommand"
+]

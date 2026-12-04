@@ -1,0 +1,4 @@
+[
+  "tests/test_feature_default_map_file.py::test_default_map_file_json_and_toml_precedence",
+  "tests/test_feature_default_map_file.py::test_default_map_file_missing_raises_click_exception"
+]

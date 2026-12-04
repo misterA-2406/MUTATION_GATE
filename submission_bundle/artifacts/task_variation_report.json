@@ -1,0 +1,210 @@
+{
+  "repository": "pallets/click",
+  "version": "8.5.1",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "total_tasks": 5,
+  "distinct_subsystems": 5,
+  "distinct_public_apis": 5,
+  "all_preflight_passed": true,
+  "tasks": [
+    {
+      "task_id": "track1_types_new_param_type_42",
+      "feature_name": "Add click.ByteSize parameter type for human-readable byte sizes",
+      "task_type": "new_param_type",
+      "user_problem": "CLI authors lack a built-in ParamType for human-readable memory/storage size flags.",
+      "target_subsystem": "parameter_type_system",
+      "behavioral_change": "Parse human-readable byte-size strings (SI KB/MB/GB and IEC KiB/MiB/GiB) into integer byte counts and raise BadParameter on invalid or negative values.",
+      "public_api": "click.ByteSize / ByteSizeParamType",
+      "changed_source_files": [
+        "src/click/types.py",
+        "src/click/__init__.py"
+      ],
+      "feature_test_file": "test_feature_bytesize.py",
+      "feature_test_count": 3,
+      "regression_test_files": [
+        "tests/test_imports.py",
+        "tests/test_types/test_ParamType.py",
+        "tests/test_types/test_convert_type.py",
+        "tests/test_options.py"
+      ],
+      "regression_test_file_count": 4,
+      "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "patch_sha256": "6632700fcb3e198743889a97243e59b711178e6e135fb47a4dffdd9d2f55a09d",
+      "pre_patch_result": {
+        "feature_tests_failed": true,
+        "regression_tests_passed": true,
+        "feature_rc": 1,
+        "regression_rc": 0
+      },
+      "post_patch_result": {
+        "feature_tests_passed": true,
+        "regression_tests_passed": true,
+        "feature_rc": 0,
+        "regression_rc": 0
+      },
+      "novelty_verified": true,
+      "differences_from_other_tasks": "Extends the ParamType conversion and type-system subsystem (types.py) with new unit-parsing semantics.",
+      "remaining_limitations": [
+        "Validated via local isolated pre-flight only; Gate 4 Harbor Docker NOP/Oracle validation pending."
+      ]
+    },
+    {
+      "task_id": "track1_core_cli_option_rule_143",
+      "feature_name": "Add mutually exclusive option support via Option(conflicts_with=...)",
+      "task_type": "cli_option_rule",
+      "user_problem": "Developers must manually check incompatible flags inside command bodies.",
+      "target_subsystem": "argument_parsing_validation",
+      "behavioral_change": "Support mutually exclusive option declarations on Option via conflicts_with and raise UsageError when two conflicting non-default options are supplied together.",
+      "public_api": "click.Option(conflicts_with=...)",
+      "changed_source_files": [
+        "src/click/core.py"
+      ],
+      "feature_test_file": "test_feature_conflicts_with.py",
+      "feature_test_count": 2,
+      "regression_test_files": [
+        "tests/test_options.py",
+        "tests/test_parser.py",
+        "tests/test_defaults.py"
+      ],
+      "regression_test_file_count": 3,
+      "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "patch_sha256": "0a83bca98aa4c5f7aa2a705e2397a7e8a38f15c504445e802beccfc8d5143408",
+      "pre_patch_result": {
+        "feature_tests_failed": true,
+        "regression_tests_passed": true,
+        "feature_rc": 1,
+        "regression_rc": 0
+      },
+      "post_patch_result": {
+        "feature_tests_passed": true,
+        "regression_tests_passed": true,
+        "feature_rc": 0,
+        "regression_rc": 0
+      },
+      "novelty_verified": true,
+      "differences_from_other_tasks": "Modifies cross-option parse-time validation rules in core.py (distinct from type conversion).",
+      "remaining_limitations": [
+        "Validated via local isolated pre-flight only; Gate 4 Harbor Docker NOP/Oracle validation pending."
+      ]
+    },
+    {
+      "task_id": "track1_core_group_hook_244",
+      "feature_name": "Add Group.pre_invoke() lifecycle hook before subcommand execution",
+      "task_type": "group_hook",
+      "user_problem": "Group.result_callback runs only after execution; pre-execution policy/audit hooks are missing.",
+      "target_subsystem": "command_dispatch_lifecycle",
+      "behavioral_change": "Add a @group.pre_invoke() decorator hook executed before subcommand invocation with (ctx, cmd_name, params), aborting subcommand execution if it raises Abort or ClickException.",
+      "public_api": "Group.pre_invoke()",
+      "changed_source_files": [
+        "src/click/core.py"
+      ],
+      "feature_test_file": "test_feature_pre_invoke.py",
+      "feature_test_count": 2,
+      "regression_test_files": [
+        "tests/test_commands.py",
+        "tests/test_chain.py",
+        "tests/test_context.py"
+      ],
+      "regression_test_file_count": 3,
+      "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "patch_sha256": "aa513129de4a4d227d40b93bf077edf53552811a14410dc669ad32f43ca73334",
+      "pre_patch_result": {
+        "feature_tests_failed": true,
+        "regression_tests_passed": true,
+        "feature_rc": 1,
+        "regression_rc": 0
+      },
+      "post_patch_result": {
+        "feature_tests_passed": true,
+        "regression_tests_passed": true,
+        "feature_rc": 0,
+        "regression_rc": 0
+      },
+      "novelty_verified": true,
+      "differences_from_other_tasks": "Extends Group dispatch lifecycle in core.py before subcommand execution.",
+      "remaining_limitations": [
+        "Validated via local isolated pre-flight only; Gate 4 Harbor Docker NOP/Oracle validation pending."
+      ]
+    },
+    {
+      "task_id": "track1_decorators_help_introspection_345",
+      "feature_name": "Add click.help_json_option decorator for structured JSON CLI help output",
+      "task_type": "help_introspection",
+      "user_problem": "Automation and AI tools cannot reliably parse human-formatted terminal --help text.",
+      "target_subsystem": "cli_help_serialization",
+      "behavioral_change": "Provide a built-in help_json_option decorator outputting structured JSON command/option metadata from ctx.to_info_dict() without executing the command callback.",
+      "public_api": "click.help_json_option",
+      "changed_source_files": [
+        "src/click/decorators.py",
+        "src/click/__init__.py"
+      ],
+      "feature_test_file": "test_feature_help_json.py",
+      "feature_test_count": 1,
+      "regression_test_files": [
+        "tests/test_imports.py",
+        "tests/test_info_dict.py",
+        "tests/test_command_decorators.py",
+        "tests/test_formatting.py"
+      ],
+      "regression_test_file_count": 4,
+      "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "patch_sha256": "f0b10229770ac4e4727506ad35d1f5ca4807eeb93815358806a0a7f1228dd17e",
+      "pre_patch_result": {
+        "feature_tests_failed": true,
+        "regression_tests_passed": true,
+        "feature_rc": 1,
+        "regression_rc": 0
+      },
+      "post_patch_result": {
+        "feature_tests_passed": true,
+        "regression_tests_passed": true,
+        "feature_rc": 0,
+        "regression_rc": 0
+      },
+      "novelty_verified": true,
+      "differences_from_other_tasks": "Extends CLI formatting/introspection output rather than parsing, types, or dispatch hooks.",
+      "remaining_limitations": [
+        "Validated via local isolated pre-flight only; Gate 4 Harbor Docker NOP/Oracle validation pending."
+      ]
+    },
+    {
+      "task_id": "track1_core_context_lifecycle_446",
+      "feature_name": "Add Context(default_map_file=...) for JSON/TOML configuration defaults",
+      "task_type": "context_lifecycle",
+      "user_problem": "Users must manually load and merge nested config files into default_map before invoking Click.",
+      "target_subsystem": "context_configuration_precedence",
+      "behavioral_change": "Load structured JSON/TOML configuration files into Context.default_map while preserving CLI > envvar > config > default precedence.",
+      "public_api": "Context(default_map_file=...)",
+      "changed_source_files": [
+        "src/click/core.py"
+      ],
+      "feature_test_file": "test_feature_default_map_file.py",
+      "feature_test_count": 2,
+      "regression_test_files": [
+        "tests/test_imports.py",
+        "tests/test_context.py",
+        "tests/test_defaults.py"
+      ],
+      "regression_test_file_count": 3,
+      "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "patch_sha256": "c46bf2a464c25ab63299fde74919072d07e775c4601aae18fa3f1123dea0c3ef",
+      "pre_patch_result": {
+        "feature_tests_failed": true,
+        "regression_tests_passed": true,
+        "feature_rc": 1,
+        "regression_rc": 0
+      },
+      "post_patch_result": {
+        "feature_tests_passed": true,
+        "regression_tests_passed": true,
+        "feature_rc": 0,
+        "regression_rc": 0
+      },
+      "novelty_verified": true,
+      "differences_from_other_tasks": "Modifies Context initialization and default-resolution precedence.",
+      "remaining_limitations": [
+        "Validated via local isolated pre-flight only; Gate 4 Harbor Docker NOP/Oracle validation pending."
+      ]
+    }
+  ]
+}

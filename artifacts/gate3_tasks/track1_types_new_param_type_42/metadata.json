@@ -1,0 +1,40 @@
+{
+  "task_id": "track1_types_new_param_type_42",
+  "title": "Add click.ByteSize parameter type for human-readable byte sizes",
+  "approved_repo_id": "pallets/click",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "changed_files": [
+    "src/click/types.py",
+    "src/click/__init__.py"
+  ],
+  "content_hashes": {
+    "instruction_sha256": "373020cb00cfcbe819ce7734a2e1c54b46e9195e853d6146f61f6a07c6aa048e",
+    "patch_sha256": "6632700fcb3e198743889a97243e59b711178e6e135fb47a4dffdd9d2f55a09d",
+    "feature_test_sha256": "68be2308d614803222606acd9c4239d17e361b6765fdf9eb6d1f9c0622986898",
+    "regression_list_sha256": "893279416d6ce26d5bd5538e2f0324aa419d440ef4acbfb1e7cce17233beacc8"
+  },
+  "preflight": {
+    "passed": true,
+    "novelty_ok": true,
+    "patch_applies_ok": true,
+    "untouched_feature_fails": true,
+    "untouched_regression_passes": true,
+    "patched_feature_passes": true,
+    "patched_regression_passes": true,
+    "leak_check_ok": true,
+    "details": {
+      "untouched_feature_rc": 1,
+      "untouched_regression_rc": 0,
+      "patched_feature_rc": 0,
+      "patched_regression_rc": 0,
+      "attempt": 1
+    }
+  },
+  "generation_metadata": {
+    "attempt": 1,
+    "seed": 42,
+    "task_type": "new_param_type",
+    "subsystem": "parameter_type_system",
+    "public_interface": "click.ByteSize / ByteSizeParamType"
+  }
+}

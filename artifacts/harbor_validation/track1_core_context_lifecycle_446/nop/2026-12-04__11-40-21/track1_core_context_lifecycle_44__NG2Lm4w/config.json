@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "artifacts\\generated_tasks\\track1_core_context_lifecycle_446"
+    },
+    "trial_name": "track1_core_context_lifecycle_44__NG2Lm4w",
+    "trials_dir": "artifacts\\harbor_validation\\track1_core_context_lifecycle_446\\nop\\2026-12-04__11-40-21",
+    "agent": {
+        "name": "nop"
+    },
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "4409830e-7ce0-4e61-b945-3ecea2c5bd79"
+}

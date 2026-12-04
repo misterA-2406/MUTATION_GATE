@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "artifacts\\generated_tasks\\track1_core_context_lifecycle_446"
+    },
+    "trial_name": "track1_core_context_lifecycle_44__KREKuLb",
+    "trials_dir": "artifacts\\harbor_validation\\track1_core_context_lifecycle_446\\oracle\\2026-12-04__11-40-45",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "e37f5f5a-854d-4812-aec0-06fcb3452d50"
+}

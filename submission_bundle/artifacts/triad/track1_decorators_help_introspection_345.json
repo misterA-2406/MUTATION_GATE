@@ -1,0 +1,63 @@
+{
+  "task_id": "track1_decorators_help_introspection_345",
+  "verdict": "ACCEPTED",
+  "harbor_validation": {
+    "nop_reward": 0.0,
+    "oracle_reward": 1.0,
+    "passed": true
+  },
+  "signal_1_mutation": {
+    "mutants_generated": 8,
+    "mutants_executed": 8,
+    "mutants_killed": 4,
+    "mutants_surviving": 4,
+    "mutation_score": 0.5,
+    "adjusted_mutation_score": 0.5,
+    "operator_mix": {
+      "arithmetic": 0,
+      "conditional": 2,
+      "return_value": 6
+    },
+    "surviving_examples": [
+      "src/click/decorators.py:401: survived (return_value)",
+      "src/click/decorators.py:418: survived (return_value)",
+      "src/click/decorators.py:556: survived (return_value)",
+      "src/click/decorators.py:598: survived (return_value)"
+    ]
+  },
+  "signal_2_oracleshield": {
+    "hard_fails": [],
+    "checks": [
+      {
+        "id": "HARDCODED_EXPECTED",
+        "status": "pass",
+        "evidence": "No hardcoded expected value patterns detected"
+      },
+      {
+        "id": "MONKEYPATCHING",
+        "status": "pass",
+        "evidence": "No monkeypatching indicators detected"
+      },
+      {
+        "id": "SKIPPED_ASSERTIONS",
+        "status": "pass",
+        "evidence": "No skipped-assertion patterns detected"
+      },
+      {
+        "id": "SUSPICIOUS_BEHAVIOR",
+        "status": "pass",
+        "evidence": "No suspicious behavior indicators detected"
+      },
+      {
+        "id": "CONTRADICTIONS",
+        "status": "info",
+        "evidence": "No acceptance criteria or requirements provided"
+      }
+    ]
+  },
+  "signal_3_agent_probe": {
+    "naive_baseline_status": "fail",
+    "live_llm_status": "not_run_no_api_key",
+    "telemetry_mode": "naive_baseline_stub"
+  }
+}

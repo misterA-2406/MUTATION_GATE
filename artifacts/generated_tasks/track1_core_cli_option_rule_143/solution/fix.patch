@@ -1,0 +1,42 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..45bef3e 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1384,6 +1384,21 @@ class Command:
+             if value is UNSET:
+                 ctx.params[name] = None
+ 
++        params_by_name = {p.name: p for p in self.get_params(ctx) if p.name}
++        for p in params_by_name.values():
++            if not isinstance(p, Option) or not p.conflicts_with:
++                continue
++            src_a = ctx.get_parameter_source(p.name) if p.name else None
++            if src_a in (None, ParameterSource.DEFAULT):
++                continue
++            for other_name in p.conflicts_with:
++                other_p = params_by_name.get(other_name)
++                src_b = ctx.get_parameter_source(other_name)
++                if other_p is not None and src_b not in (None, ParameterSource.DEFAULT):
++                    label_a = p.opts[0] if p.opts else p.name
++                    label_b = other_p.opts[0] if other_p.opts else other_name
++                    raise UsageError(f"Illegal usage: {label_a} cannot be used together with {label_b}.", ctx=ctx)
++
+         if args and not ctx.allow_extra_args and not ctx.resilient_parsing:
+             ctx.fail(
+                 ngettext(
+@@ -2999,6 +3014,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        conflicts_with: cabc.Sequence[str] | None = None,
+         **attrs: t.Any,
+     ) -> None:
+         super().__init__(
+@@ -3053,6 +3069,7 @@ class Option(Parameter):
+         self.show_default = show_default
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
++        self.conflicts_with: tuple[str, ...] = tuple(conflicts_with) if conflicts_with else ()
+ 
+         # Phase 5: validate. Raises on illegal kwarg combinations.
+         self._validate(prompt, deprecated)
