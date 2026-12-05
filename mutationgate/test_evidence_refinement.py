@@ -191,7 +191,7 @@ def test_workbench_ui_and_workspace_endpoints():
     assert html_res.status_code == 200
     html = html_res.text
     for expected in (
-        "Overview Command Centre",
+        "Command Centre",
         "Repository Intelligence",
         "Task Engineering Studio",
         "Triad Quality Gate",
@@ -199,7 +199,7 @@ def test_workbench_ui_and_workspace_endpoints():
         "Evidence Vault",
         "Workbench Settings",
         "Ctrl+K",
-        "Verification Pipeline Timeline",
+        "Interactive Verification Graph",
     ):
         assert expected in html
 

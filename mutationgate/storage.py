@@ -222,3 +222,34 @@ class StateStore:
                 """,
                 (task_id, base_commit, patch_sha256, triad_verdict, hp, json.dumps(payload), now),
             )
+
+    def list_track1_tasks(self) -> List[Dict[str, Any]]:
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                "SELECT task_id, base_commit, patch_sha256, triad_verdict, harbor_passed, payload_json, updated_at FROM track1_tasks ORDER BY updated_at DESC"
+            ).fetchall()
+        out: List[Dict[str, Any]] = []
+        for r in rows:
+            payload = json.loads(r["payload_json"])
+            payload.setdefault("task_id", r["task_id"])
+            payload.setdefault("base_commit", r["base_commit"])
+            payload.setdefault("patch_sha256", r["patch_sha256"])
+            payload["triad_verdict"] = r["triad_verdict"]
+            payload["harbor_passed"] = None if r["harbor_passed"] is None else bool(r["harbor_passed"])
+            payload["updated_at"] = r["updated_at"]
+            out.append(payload)
+        return out
+
+    def get_track1_task(self, task_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock, self._connect() as conn:
+            r = conn.execute(
+                "SELECT task_id, base_commit, patch_sha256, triad_verdict, harbor_passed, payload_json, updated_at FROM track1_tasks WHERE task_id = ?",
+                (task_id,),
+            ).fetchone()
+        if not r:
+            return None
+        payload = json.loads(r["payload_json"])
+        payload["triad_verdict"] = r["triad_verdict"]
+        payload["harbor_passed"] = None if r["harbor_passed"] is None else bool(r["harbor_passed"])
+        payload["updated_at"] = r["updated_at"]
+        return payload

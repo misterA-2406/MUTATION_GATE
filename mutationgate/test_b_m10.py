@@ -123,6 +123,6 @@ def test_api_dashboard_html():
     assert "MutationGate" in text
     assert "Triad Quality Gate" in text
     assert "Evaluate Triad Quality Gate" in text
-    assert "harbor-task-v1" in text
-    assert "Terminal-Bench Ready" in text
-    assert "Harbor Task JSON" in text
+    assert "Harbor 0.25.0" in text
+    assert "Adaptive Triad" in text
+    assert "Evidence Vault" in text

@@ -33,6 +33,7 @@ from mutationgate.specification import TaskSpec
 from mutationgate.quality_gate import QualityGate, QualityGateConfig, TriadGateDecision
 from mutationgate.calibration import CalibrationRunner, CalibrationPool
 from mutationgate.generators.repo_factory import RepoTaskFactory
+from mutationgate.harbor_artifacts import resolve_harbor_validation
 from mutationgate.harbor_exporter import export_harbor_package
 from mutationgate.security import redact_secrets
 from mutationgate.storage import StateStore
@@ -326,7 +327,7 @@ def evaluate_quality_gate(req: EvaluateTaskRequest):
         raise HTTPException(status_code=500, detail=redact_secrets(str(e)))
 
 
-@app.get("/api/quality-gate/history/{task_id}")
+@app.get("/api/quality-gate/history/{task_id}", dependencies=[Depends(_require_api_token)])
 def get_evaluation_history(task_id: str):
     """Retrieve all preserved evaluation versions for a given task_id."""
     versions = EVALUATION_HISTORY.get(task_id, [])
@@ -337,7 +338,7 @@ def get_evaluation_history(task_id: str):
     }
 
 
-@app.get("/api/workspace/summary")
+@app.get("/api/workspace/summary", dependencies=[Depends(_require_api_token)])
 def get_workspace_summary():
     """Return genuine workbench metrics aggregated from ingested repos and evaluation history."""
     total_candidates = sum(len(r["candidates"]) for r in INGESTED_REPOS.values())
@@ -398,7 +399,7 @@ def get_workspace_summary():
     }
 
 
-@app.get("/api/repo/file")
+@app.get("/api/repo/file", dependencies=[Depends(_require_api_token)])
 def get_repo_file(repo_path: str, file_path: str):
     """Safely read a source file from an ingested repository for source-code preview."""
     if repo_path not in INGESTED_REPOS:
@@ -418,7 +419,7 @@ def get_repo_file(repo_path: str, file_path: str):
     }
 
 
-@app.get("/api/evidence/vault")
+@app.get("/api/evidence/vault", dependencies=[Depends(_require_api_token)])
 def get_evidence_vault():
     """Return all recorded evidence artifacts linked to their generating evaluations."""
     items: List[Dict[str, Any]] = []
@@ -506,7 +507,7 @@ def get_calibration_chart():
 # High-Density Web UI Dashboard (SPA)
 # ---------------------------------------------------------------------------
 
-@app.get("/api/track1/overview")
+@app.get("/api/track1/overview", dependencies=[Depends(_require_api_token)])
 def get_track1_overview():
     """Return real Track 1 Click repository, variation, Harbor 0.25.0, and Triad summaries."""
     var_path = Path("artifacts/task_variation_report.json")
@@ -548,7 +549,20 @@ def get_track1_overview():
     }
 
 
-@app.get("/api/manifest")
+@app.get("/api/track1/live", dependencies=[Depends(_require_api_token)])
+def get_track1_live_results():
+    """Return persisted live Track 1 task records and recent pipeline jobs from SQLite."""
+    tasks = STATE_STORE.list_track1_tasks()
+    jobs = STATE_STORE.list_jobs(limit=10)
+    return {
+        "source": "sqlite_live",
+        "total_tasks": len(tasks),
+        "tasks": tasks,
+        "recent_jobs": jobs,
+    }
+
+
+@app.get("/api/manifest", dependencies=[Depends(_require_api_token)])
 def get_verification_manifest():
     """Return the authoritative FINAL_VERIFICATION_MANIFEST.json if present."""
     manifest_path = Path("engineering/FINAL_VERIFICATION_MANIFEST.json")
@@ -557,9 +571,9 @@ def get_verification_manifest():
     return json.loads(manifest_path.read_text(encoding="utf-8"))
 
 
-@app.get("/api/track1/tasks/{task_id}")
+@app.get("/api/track1/tasks/{task_id}", dependencies=[Depends(_require_api_token)])
 def get_track1_task_detail(task_id: str):
-    """Inspect an exported Harbor 0.25.0 package, Harbor NOP/Oracle logs, and Triad evidence."""
+    """Inspect an exported Harbor 0.25.0 package, resolved Harbor NOP/Oracle artifacts, and Triad evidence."""
     if not task_id or "/" in task_id or "\\" in task_id or ".." in task_id:
         raise HTTPException(status_code=400, detail="Invalid task_id")
 
@@ -568,7 +582,6 @@ def get_track1_task_detail(task_id: str):
         raise HTTPException(status_code=404, detail=f"Harbor task package not found: {task_id}")
 
     feat_files = list((tdir / "tests").glob("test_feature_*.py"))
-    hdir = Path("artifacts/harbor_validation") / task_id
     triad_file = Path("artifacts/triad") / f"{task_id}.json"
 
     existing_files = sorted(
@@ -582,6 +595,12 @@ def get_track1_task_detail(task_id: str):
     if harbor_summary_path.exists():
         hs = json.loads(harbor_summary_path.read_text(encoding="utf-8"))
         harbor_entry = next((t for t in hs.get("tasks", []) if t.get("task_id") == task_id), None)
+
+    harbor_resolved = resolve_harbor_validation(task_id)
+    nop_art = harbor_resolved["nop"]
+    ora_art = harbor_resolved["oracle"]
+    nop_log_text = nop_art["cli_log"] or nop_art["verifier_outputs"].get("test-stdout.txt")
+    ora_log_text = ora_art["cli_log"] or ora_art["verifier_outputs"].get("test-stdout.txt")
 
     var_path = Path("artifacts/task_variation_report.json")
     variation_entry = None
@@ -606,12 +625,16 @@ def get_track1_task_detail(task_id: str):
             "feature_test_code": feat_files[0].read_text(encoding="utf-8") if feat_files else "",
         },
         "harbor_logs": {
-            "nop_cli_log": (hdir / "nop_cli.log").read_text(encoding="utf-8", errors="ignore")[-4000:] if (hdir / "nop_cli.log").exists() else None,
-            "oracle_cli_log": (hdir / "oracle_cli.log").read_text(encoding="utf-8", errors="ignore")[-4000:] if (hdir / "oracle_cli.log").exists() else None,
+            "nop_cli_log": nop_log_text,
+            "oracle_cli_log": ora_log_text,
+            "nop_log_source": nop_art["cli_log_path"] or (f"{nop_art['run_dir']}/verifier/test-stdout.txt" if nop_log_text else None),
+            "oracle_log_source": ora_art["cli_log_path"] or (f"{ora_art['run_dir']}/verifier/test-stdout.txt" if ora_log_text else None),
         },
+        "harbor_artifacts": harbor_resolved,
         "harbor_summary": harbor_entry,
         "variation_metadata": variation_entry,
         "triad_evidence": json.loads(triad_file.read_text(encoding="utf-8")) if triad_file.exists() else None,
+        "live_task_record": STATE_STORE.get_track1_task(task_id),
     }
 
 
@@ -863,7 +886,7 @@ def run_track1_pipeline(req: Track1RunRequest):
     return {"success": True, "job_id": job_id, "job": job}
 
 
-@app.get("/api/jobs/{job_id}")
+@app.get("/api/jobs/{job_id}", dependencies=[Depends(_require_api_token)])
 def get_job_status(job_id: str):
     """Retrieve persistent status and result of a background pipeline job."""
     job = STATE_STORE.get_job(job_id)
@@ -872,7 +895,7 @@ def get_job_status(job_id: str):
     return job
 
 
-@app.get("/api/jobs")
+@app.get("/api/jobs", dependencies=[Depends(_require_api_token)])
 def list_jobs():
     """List recent background pipeline jobs."""
     return {"jobs": STATE_STORE.list_jobs(limit=20)}
@@ -913,13 +936,58 @@ def trigger_harbor_validation(task_id: str):
                 [harbor_cmd, "run", "-p", str(tdir), "-a", "oracle", "-k", "1", "-o", str(out_base / "oracle"), "--no-delete", "-y"],
                 capture_output=True, text=True, timeout=300,
             )
-            ok = (nop_res.returncode == 0 and ora_res.returncode == 0)
+            resolved = resolve_harbor_validation(task_id, validation_root=Path("artifacts/harbor_validation"))
+            nop_reward = resolved["nop"]["reward"]
+            oracle_reward = resolved["oracle"]["reward"]
+            ok = (nop_res.returncode == 0 and ora_res.returncode == 0 and resolved["passed"])
+
+            existing = STATE_STORE.get_track1_task(task_id) or {"task_id": task_id, "base_commit": "", "patch_sha256": "", "triad_verdict": None}
+            existing["harbor_nop_reward"] = nop_reward
+            existing["harbor_oracle_reward"] = oracle_reward
+            existing["harbor_passed"] = ok
+            existing["harbor_failures"] = resolved["failures"]
+            existing["harbor_validation"] = {
+                "nop_result_json": resolved["nop"]["result_json_path"],
+                "oracle_result_json": resolved["oracle"]["result_json_path"],
+                "nop_finished_at": resolved["nop"]["finished_at"],
+                "oracle_finished_at": resolved["oracle"]["finished_at"],
+            }
+            STATE_STORE.save_track1_task(
+                task_id=task_id,
+                base_commit=existing.get("base_commit", ""),
+                patch_sha256=existing.get("patch_sha256", ""),
+                triad_verdict=existing.get("triad_verdict"),
+                harbor_passed=ok,
+                payload=existing,
+            )
+
+            err_msg = None
+            if not ok:
+                parts = list(resolved["failures"])
+                if nop_res.returncode != 0 or ora_res.returncode != 0:
+                    parts.append(redact_secrets((nop_res.stderr + "\n" + ora_res.stderr)[-600:]).strip())
+                err_msg = "; ".join([p for p in parts if p]) or "Harbor reward verification failed"
+
             STATE_STORE.update_job(
                 job_id,
                 status="completed" if ok else "failed",
-                progress="Harbor validation finished",
-                result={"task_id": task_id, "nop_rc": nop_res.returncode, "oracle_rc": ora_res.returncode},
-                error=None if ok else redact_secrets((nop_res.stderr + "\n" + ora_res.stderr)[-1000:]),
+                progress=(
+                    f"Harbor validation PASSED (NOP={nop_reward}, Oracle={oracle_reward})"
+                    if ok
+                    else f"Harbor validation FAILED (NOP={nop_reward}, Oracle={oracle_reward})"
+                ),
+                result={
+                    "task_id": task_id,
+                    "nop_rc": nop_res.returncode,
+                    "oracle_rc": ora_res.returncode,
+                    "nop_reward": nop_reward,
+                    "oracle_reward": oracle_reward,
+                    "passed": ok,
+                    "failures": resolved["failures"],
+                    "nop_result_json": resolved["nop"]["result_json_path"],
+                    "oracle_result_json": resolved["oracle"]["result_json_path"],
+                },
+                error=err_msg,
             )
         except Exception as exc:
             STATE_STORE.update_job(job_id, status="failed", progress="Harbor validation failed", error=redact_secrets(str(exc)))

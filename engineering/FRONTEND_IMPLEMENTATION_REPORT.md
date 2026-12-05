@@ -19,12 +19,17 @@
    - **Interactive Verification Graph:** 9-node SVG pipeline (`Repo Ingestion` → `Repo Intel` → `Task Gen` → `Spec Check` → `Patch & Tests` → `Adaptive Triad` → `Harbor Export` → `NOP & Oracle` → `Evidence Vault`) with dynamic status, timestamps, and click-to-inspect details.
    - **10-Scene Judge Demo & 30s Quick Overview:** Replaced legacy `preset_calculator` tour with a guided walkthrough of `pallets/click` `8.5.1` (`Option(conflicts_with=...)`), Adaptive Triad, Harbor `0.25.0` (`NOP=0.0`, `Oracle=1.0`), and the Forensic Evidence Vault.
    - **Bug Fixes:** Fixed missing `Content-Type: application/json` header on `POST /api/track1/run`, removed inaccurate `harbor-task-v1` / `Terminal-Bench Ready` labels, fixed Evidence Vault inline attribute escaping, fixed mobile topbar horizontal overflow at `390px`, and fixed SVG node label/timestamp clipping.
+   - **Phase 2.1 Corrections:**
+     - Replaced flat `nop_cli.log` / `oracle_cli.log` assumptions with `mutationgate/harbor_artifacts.py` (`resolve_harbor_validation`) resolving timestamped Harbor run directories, `result.json`, `verifier/reward.txt`, and `verifier/test-stdout.txt`, and listing only real files in `#hbPackageTree`.
+     - Made the 9-node SVG verification graph strictly evidence-driven in both Evidence Mode and Live Mode (Track 1 generation/export no longer marks `08 NOP & Oracle` completed).
+     - Separated archived `/api/track1/overview` from live SQLite `/api/track1/live` and rendered a dedicated `LIVE RUN RESULTS (SQLite)` panel.
+     - Verified actual Harbor `nop_reward == 0.0` and `oracle_reward == 1.0` in `trigger_harbor_validation`.
+     - Replaced inline `onclick` candidate JSON serialization with safe DOM creation (`createElement` + `textContent` + `addEventListener`), added `Enter`/`Space` SVG keyboard activation and `:focus-visible` outlines, added polling `try/catch` + `maxAttempts` timeouts, and added `#settingApiToken` (`X-MutationGate-Token`) forwarding.
 
 ---
 
 ## 2. Verification Results
 
-- **Pytest (`mutationgate/test_gate6_api_ui.py`):** `3 passed` after final edit.
-- **Live Browser QA (`http://127.0.0.1:8000`):**
-  - Zero console errors and zero 4xx/5xx API errors across all 9 views, 10-scene Judge Demo, and Evidence/Live mode switching.
-  - Desktop (`1440x900`) and Mobile (`390x844`) verified with zero horizontal overflow and clean mobile navigation drawer.
+- **Pytest (`mutationgate/test_gate6_api_ui.py` & `mutationgate/test_phase2_1.py`):** Verified after Phase 2.1 edits.
+- **Live Browser QA (`http://127.0.0.1:3055`):**
+  - Zero console errors and zero failed network requests (`0/42`) across all 9 views, SVG click + `Enter` keyboard activation, Harbor package inspection (`12` real files), `#settingApiToken`, Evidence/Live mode switching, and all 10 Judge Demo scenes.

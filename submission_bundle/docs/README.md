@@ -8,23 +8,24 @@ MutationGate transforms an approved, pinned software repository (`pallets/click`
 
 ## Quickstart & Reproducibility
 
-### 1. Prerequisites
-- Python `3.12+`
+### 1. Prerequisites & Network Requirements
+- Python `3.12` (verified on `3.12.10`)
 - Git
-- Docker Desktop (Linux engine running)
+- Docker Desktop (Linux engine running, required for Harbor container validation and Docker image builds)
+- **Network requirement (first-time setup):** HTTPS access to `https://github.com/pallets/click.git` (for `scripts/setup_click_repo.py`) and PyPI (for `pip install -r requirements.txt`). Once `repos/click` is cloned at `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`, the core test suite runs offline.
 
-### 2. Environment Setup
+### 2. Environment Setup (Pinned Dependencies)
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install fastapi uvicorn pydantic pytest matplotlib httpx GitPython "harbor==0.25.*"
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+# Optional: for Harbor 0.25.0 container validation
+.\.venv\Scripts\python.exe -m pip install -r requirements-harbor.txt
 ```
 
 ### 3. Clone & Verify Approved Starting Repository (`pallets/click`)
 ```powershell
-git clone https://github.com/pallets/click.git repos/click
-git -C repos/click checkout 8.5.1
-git -C repos/click rev-parse HEAD   # cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
+.\.venv\Scripts\python.exe scripts\setup_click_repo.py
 .\.venv\Scripts\python.exe -m pip install -e .\repos\click
 Push-Location repos\click; ..\..\.venv\Scripts\python.exe -m pytest -q; Pop-Location
 ```

@@ -44,14 +44,16 @@ MutationGate is designed as a **Developer Verification Workbench**—combining t
 ### Collapsible Navigation Sidebar (`#appSidebar` & `#mobileNavDrawer`)
 * Desktop/Tablet: Collapsible sidebar (`224px` expanded → `64px` `.sidebar-collapsed`).
 * Mobile (`< 768px`): Slide-over navigation drawer (`#mobileNavDrawer`).
-* **7 Primary Views:**
-  1. `01 Overview` (`#view-overview`)
-  2. `02 Repositories` (`#view-repositories`)
-  3. `03 Task Factory` (`#view-factory`)
-  4. `04 Quality Gate` (`#view-gate`)
-  5. `05 Calibration Lab` (`#view-calibration`)
-  6. `06 Evidence Vault` (`#view-vault`)
-  7. `07 Settings` (`#view-settings`)
+* **9 Primary Views:**
+  1. `01 Command Centre` (`#view-overview`)
+  2. `02 Repo Intelligence` (`#view-repositories`)
+  3. `03 Task Studio` (`#view-factory`)
+  4. `04 Adaptive Triad` (`#view-gate`)
+  5. `05 Harbor Centre` (`#view-harbor`)
+  6. `06 Mutation Explorer` (`#view-mutations`)
+  7. `07 Evidence Vault` (`#view-vault`)
+  8. `08 Calibration Lab` (`#view-calibration`)
+  9. `09 Settings` (`#view-settings`, includes optional `API Token` input for `X-MutationGate-Token`)
 
 ---
 

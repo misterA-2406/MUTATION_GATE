@@ -12,7 +12,7 @@
 | :--- | :--- | :--- | :--- |
 | **Click checkout verify** | Windows `.venv` | `.venv\Scripts\python.exe scripts\setup_click_repo.py --verify-only` | **PASS** (`cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`) |
 | **Bytecode compilation** | Windows `.venv` | `.venv\Scripts\python.exe -m compileall -q mutationgate scripts` | **PASS** (exit code `0`) |
-| **Full pytest suite (local)** | Windows `.venv` | `.venv\Scripts\python.exe -m pytest mutationgate -q` | **101 passed, 0 failed, 0 skipped** (`task-323`) |
+| **Full pytest suite (local)** | Windows `.venv` | `.venv\Scripts\python.exe -m pytest mutationgate -q` | **107 passed, 0 failed, 0 skipped** (`task-497`) |
 | **Docker clean build** | Linux container (`python:3.12-slim`) | `docker build -t mutationgate:final .` | **PASS** (exit code `0`, cloned Click `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`, installed pinned `requirements.txt`, compiled all sources) |
 | **Docker full pytest suite** | Linux container (`mutationgate:final`) | `docker run --rm mutationgate:final` | **101 passed, 0 failed, 0 skipped** (`task-310`) |
 | **Track 1 Triad Gate 5** | Windows `.venv` | `.venv\Scripts\python.exe -m scripts.run_triad_gate5` | **5/5 ACCEPTED** (mutation scores: `1.000` [1/1], `1.000` [3/3], `0.667` [6/9], `0.500` [4/8], `0.417` [5/12]; `oracle_hard_fails: []`) |
@@ -29,7 +29,7 @@
 
 ---
 
-## 3. Test Coverage Breakdown (101 Tests)
+## 3. Test Coverage Breakdown (107 Tests)
 
 - `test_b_m1.py`..`test_b_m10.py`: Core ingestion, TaskSpec, ReferenceSolution, TestFactory, MutationRunner, OracleShield, AgentProbe, QualityGate, Calibration, and FastAPI/UI (`68` tests).
 - `test_evidence_refinement.py`: Calibration constant-outcome handling, OracleShield explainability, export integrity, versioning, workbench endpoints (`7` tests).
@@ -40,3 +40,4 @@
 - `test_ingestion.py`: Deterministic offline Click ingestion & serialization (`2` tests).
 - `test_phase_upgrades.py`: Preflight fail/flaky/leak, flagged branches, planner determinism, LLM cache replay, naive vs template, URL allowlist, OpenAPI (`7` tests).
 - `test_hardening_and_integration.py`: SSRF/DNS/allowlist guards, public-mode path guard & secret redaction, SQLite `StateStore` persistence, `MUTATIONGATE_API_TOKEN` enforcement + `/api/track1/plan`, `/api/track1/run` + `/api/jobs/{job_id}` end-to-end, evidence path portability & consistency (`6` tests).
+- `test_phase2_1.py`: Harbor artifact resolver (real + missing/malformed), task detail artifacts, `/api/track1/live` SQLite visibility, API auth consistency across read/write endpoints, UI DOM safety/keyboard a11y/polling/graph guards (`6` tests).
