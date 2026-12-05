@@ -4,6 +4,20 @@
 
 MutationGate transforms an approved, pinned software repository (`pallets/click` `8.5.1`, `base_commit`: `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`) into five distinct, repository-grounded feature-development task packages in **Harbor 0.25.0** format, qualified by the **Adaptive Triad Quality Gate** and verified inside Docker containers via Harbor `nop` (`0.0`) and `oracle` (`1.0`).
 
+- **Walkthrough Video:** [Watch on YouTube](https://youtu.be/I4hjhGp2ODs) | Local recording: [demo/MutationGate_Full_Demo.mp4](demo/MutationGate_Full_Demo.mp4)
+
+### Adaptive Triad Quality Gate
+1. **MutationRunner:** Injects AST faults into reference implementations to measure test-suite fault-detection precision and expose weak assertions.
+2. **OracleShield:** Performs static AST & anti-cheat checks on reference patches and tests (hardcoded expected values, monkeypatching, skipped assertions, suspicious behaviour).
+3. **AgentProbe:** Evaluates solver separation (`naive_baseline` deterministic stub by default; optional live LLM evaluation via `MUTATIONGATE_LLM_API_KEY`).
+
+### 5 Generated Track 1 Tasks (`pallets/click` 8.5.1)
+1. `track1_types_new_param_type_42` — Add `click.ByteSize` (`ByteSizeParamType`) parameter type for human-readable byte sizes.
+2. `track1_core_cli_option_rule_143` — Add mutually exclusive option support via `Option(conflicts_with=...)`.
+3. `track1_core_group_hook_244` — Add `Group.pre_invoke()` lifecycle hook before subcommand execution.
+4. `track1_decorators_help_introspection_345` — Add `click.help_json_option` decorator for structured JSON CLI help output.
+5. `track1_core_context_lifecycle_446` — Add `Context(default_map_file=...)` for JSON/TOML configuration defaults.
+
 ---
 
 ## Quickstart & Reproducibility
@@ -86,7 +100,7 @@ Approved Repo (pallets/click @ cf19179e8e2fd54c601378cec9e0d21bb12b6fb1)
 
 ## Submission Deliverables, Tools & Model Declaration
 
-- **Walkthrough Demo & Captions:** [demo/MutationGate_Full_Demo.mp4](demo/MutationGate_Full_Demo.mp4) (`1920x1080`, narrated with burned-in captions) and [demo/MutationGate_Captions.srt](demo/MutationGate_Captions.srt)
+- **Walkthrough Demo & Captions:** [YouTube Walkthrough](https://youtu.be/I4hjhGp2ODs) | [demo/MutationGate_Full_Demo.mp4](demo/MutationGate_Full_Demo.mp4) (`1920x1080`, narrated with burned-in captions) and [demo/MutationGate_Captions.srt](demo/MutationGate_Captions.srt)
 - **Harbor `0.25.0` Task Packages & Validation Logs:** `artifacts/generated_tasks/` and `artifacts/harbor_validation/summary.json` (`5/5 PASS`, `nop=0.0`, `oracle=1.0`)
 - **Technical & Engineering Documentation:** [docs/](docs/) and [engineering/](engineering/)
 - **Declared Tools & Models:**
