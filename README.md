@@ -54,7 +54,7 @@ Expected: `nop` reward = `0.0`, `oracle` reward = `1.0` (archived in `artifacts/
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.run_triad_gate5
 .\.venv\Scripts\python.exe -m scripts.run_security_audit
-.\.venv\Scripts\python.exe -m pytest mutationgate -q
+.\.venv\Scripts\python.exe -m pytest mutationgate -q   # 113 passed
 ```
 
 ### 7. Launch Developer Workbench & API
@@ -62,6 +62,9 @@ Expected: `nop` reward = `0.0`, `oracle` reward = `1.0` (archived in `artifacts/
 .\.venv\Scripts\python.exe -m uvicorn mutationgate.api:app --host 127.0.0.1 --port 3000
 ```
 Open `http://127.0.0.1:3000` (API docs: `http://127.0.0.1:3000/docs`).
+- **Workbench Features:** 9-view SPA (`01 Command Centre` through `09 Settings`), `Evidence Mode` vs. `Live Mode` toggle, 9-node keyboard-accessible Interactive Verification Graph, Harbor `0.25.0` Package Inspector, Forensic Evidence Vault, Calibration Lab, and 10-scene **Start Judge Demo** tour.
+- **Public / Render Deployment (Optional Showcase):** See [render.yaml](render.yaml), [Dockerfile.render](Dockerfile.render), and [engineering/RENDER_DEPLOYMENT_INSTRUCTIONS.md](engineering/RENDER_DEPLOYMENT_INSTRUCTIONS.md). Set `MUTATIONGATE_PUBLIC_MODE=1`, `MUTATIONGATE_API_TOKEN`, and `MUTATIONGATE_DB_PATH=/var/data/mutationgate.db` for exposed deployments. Note: Harbor Docker validation returns `503` on Render (no Docker-in-Docker); full Harbor validation runs locally with Docker.
+- **Track 1 Scope vs. Post-Track-1 Profiles:** `pallets/click` (`8.5.1`, commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`) is the **official Track 1 starter repository** and verified baseline. Additional profiles in `GET /api/profiles` (`fastapi/fastapi`, `pydantic/pydantic`, `colinhacks/zod`) are post-Track-1 generalization experiments only.
 
 ---
 
@@ -70,11 +73,23 @@ Open `http://127.0.0.1:3000` (API docs: `http://127.0.0.1:3000/docs`).
 ```text
 Approved Repo (pallets/click @ cf19179e8e2fd54c601378cec9e0d21bb12b6fb1)
   │
-  ▼  1. INGEST & VALIDATE (mutationgate/ingestion.py) — Python ast.parse index, clean-tree & SHA check
-  ▼  2. PLAN (mutationgate/planner.py) — Track 1 feature-only planner (no bug-fix tasks; 5 subsystems)
-  ▼  3. SYNTHESIZE & PRE-FLIGHT (mutationgate/generators/repo_factory.py) — Isolated git diff + CliRunner tests
+  ▼  1. INGEST & VALIDATE (mutationgate/ingestion.py, security.py, profiles.py) — AST index, SSRF/commit guards
+  ▼  2. PLAN (mutationgate/planner.py) — Track 1 feature-only planner (5 subsystems) + general AST planner
+  ▼  3. SYNTHESIZE & PRE-FLIGHT (mutationgate/generators/repo_factory.py, repo_grounded.py) — Isolated git diff + tests
   ▼  4. HARBOR 0.25.0 EXPORT (mutationgate/harbor_exporter.py) — instruction.md, task.toml, Dockerfile, solution/, tests/
-  ▼  5. HARBOR DOCKER GATE (scripts/validate_harbor_all.py) — nop (0.0) & oracle (1.0)
+  ▼  5. HARBOR DOCKER GATE (scripts/validate_harbor_all.py, harbor_artifacts.py) — nop (0.0) & oracle (1.0)
   ▼  6. TRIAD QUALITY GATE (mutationgate/quality_gate.py, mutation.py, oracleshield.py, agent_probe.py)
-  ▼  7. WORKBENCH & EVIDENCE (mutationgate/api.py, workbench_ui.py, artifacts/)
+  ▼  7. WORKBENCH, SQLITE & EVIDENCE (mutationgate/api.py, workbench_ui.py, storage.py, artifacts/)
 ```
+
+---
+
+## Submission Deliverables, Tools & Model Declaration
+
+- **Walkthrough Demo & Captions:** [demo/MutationGate_Full_Demo.mp4](demo/MutationGate_Full_Demo.mp4) (`1920x1080`, narrated with burned-in captions) and [demo/MutationGate_Captions.srt](demo/MutationGate_Captions.srt)
+- **Harbor `0.25.0` Task Packages & Validation Logs:** `artifacts/generated_tasks/` and `artifacts/harbor_validation/summary.json` (`5/5 PASS`, `nop=0.0`, `oracle=1.0`)
+- **Technical & Engineering Documentation:** [docs/](docs/) and [engineering/](engineering/)
+- **Declared Tools & Models:**
+  - **Runtime & Validation:** Python `3.12`, FastAPI + Uvicorn, `pytest`, Docker, Harbor CLI `0.25.0`
+  - **Adaptive Triad:** AST mutation engine (`mutationgate/mutation.py`), static AST OracleShield (`mutationgate/oracleshield.py`), and `AgentProbe` (`naive_baseline` deterministic stub by default; optional live LLM evaluation via `MUTATIONGATE_LLM_API_KEY` / `OPENAI_API_KEY` using OpenAI-compatible API)
+  - **Demo Recording:** Microsoft Edge headless CDP, Windows `System.Speech` (`Microsoft David Desktop`), and FFmpeg `9.0.2` (`scripts/record_demo.py`)

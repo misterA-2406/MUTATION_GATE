@@ -16,9 +16,14 @@ APPROVED_REMOTE_HOSTS = {
 
 APPROVED_REPO_PATH_PREFIXES = (
     "/pallets/click",
+    "/fastapi/fastapi",
+    "/pydantic/pydantic",
     "/colinhacks/zod",
     "/open-source-parsers/jsoncpp",
 )
+
+
+_NAT64_NET = ipaddress.IPv6Network("64:ff9b::/96")
 
 
 def _is_disallowed_ip(ip_str: str) -> bool:
@@ -27,6 +32,9 @@ def _is_disallowed_ip(ip_str: str) -> bool:
         ip = ipaddress.ip_address(ip_str)
     except ValueError:
         return True
+    if isinstance(ip, ipaddress.IPv6Address) and ip in _NAT64_NET:
+        embedded_v4 = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+        ip = embedded_v4
     return (
         ip.is_private
         or ip.is_loopback

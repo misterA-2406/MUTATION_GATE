@@ -150,6 +150,77 @@ class TaskPlanner:
 
         return plans
 
+    def plan_general_features(
+        self,
+        repo_meta: RepoMetadata,
+        max_tasks: int = 5,
+    ) -> List[TaskPlanItem]:
+        """Plan AST-grounded feature/validation tasks for general GitHub repositories without Click blueprints."""
+        non_test_funcs = [f for f in repo_meta.functions if not f.get("is_test")]
+        if not non_test_funcs:
+            raise ValueError("Cannot plan general tasks: no non-test public functions/symbols indexed.")
+
+        tested_stems: Set[str] = set()
+        for tf in repo_meta.test_files:
+            stem = Path(tf).stem
+            if stem.startswith("test_"):
+                tested_stems.add(stem[5:])
+            elif stem.endswith("_test") or stem.endswith(".test") or stem.endswith(".spec"):
+                tested_stems.add(re.sub(r"(_test|\.test|\.spec)$", "", stem))
+
+        # Prefer symbols in modules that have existing regression tests
+        ranked = sorted(
+            non_test_funcs,
+            key=lambda fn: (
+                0 if Path(fn["file"]).stem in tested_stems else 1,
+                fn["file"],
+                fn["name"],
+            ),
+        )
+
+        plans: List[TaskPlanItem] = []
+        seen_files: Set[str] = set()
+        feature_kinds = ("add_feature", "add_validation", "edge_case")
+        for idx, fn in enumerate(ranked):
+            if len(plans) >= max_tasks:
+                break
+            if fn["file"] in seen_files and len(ranked) > max_tasks:
+                continue
+            seen_files.add(fn["file"])
+            stem = Path(fn["file"]).stem
+            t_type = feature_kinds[idx % len(feature_kinds)]
+            task_seed = self.seed + idx * 101
+            has_reg = stem in tested_stems
+            plans.append(
+                TaskPlanItem(
+                    plan_id=f"gen_{repo_meta.name}_{stem}_{fn['name']}_{task_seed}",
+                    target_symbol=fn["name"],
+                    file_path=fn["file"],
+                    module_name=stem,
+                    task_type=t_type,
+                    seed=task_seed,
+                    domain=self._infer_domain(stem, fn["name"]),
+                    difficulty="medium",
+                    has_test_gap=not has_reg,
+                    priority_score=1.0 if has_reg else 0.6,
+                    repo_name=repo_meta.name,
+                    repo_path=repo_meta.path,
+                    repo_commit_sha=getattr(repo_meta, "commit_sha", None),
+                    subsystem=stem,
+                    public_interface=f"{stem}.{fn['name']}",
+                    behavioral_requirement=f"Extend {fn['name']} in {fn['file']} with a backward-compatible {t_type} capability.",
+                    user_problem=f"Users of {repo_meta.name} need enhanced {t_type} behavior on {fn['name']}.",
+                    acceptance_criteria=[
+                        f"Add {t_type} behavior to {fn['name']} in {fn['file']}",
+                        "Preserve all existing regression tests",
+                    ],
+                    test_strategy=f"Run new feature tests and existing {repo_meta.language} regression suite.",
+                    differentiation_reason=f"Targets distinct module {fn['file']} and symbol {fn['name']}.",
+                    metadata={"general_mode": True, "language": repo_meta.language},
+                )
+            )
+        return plans
+
     @staticmethod
     def _token_jaccard(a: str, b: str) -> float:
         ta = set(re.findall(r"[a-z0-9_]+", a.lower()))
@@ -318,6 +389,77 @@ class TaskPlanner:
                 )
             )
 
+        return plans
+
+    def plan_general_features(
+        self,
+        repo_meta: RepoMetadata,
+        max_tasks: int = 5,
+    ) -> List[TaskPlanItem]:
+        """Plan AST-grounded feature/validation tasks for general GitHub repositories without Click blueprints."""
+        non_test_funcs = [f for f in repo_meta.functions if not f.get("is_test")]
+        if not non_test_funcs:
+            raise ValueError("Cannot plan general tasks: no non-test public functions/symbols indexed.")
+
+        tested_stems: Set[str] = set()
+        for tf in repo_meta.test_files:
+            stem = Path(tf).stem
+            if stem.startswith("test_"):
+                tested_stems.add(stem[5:])
+            elif stem.endswith("_test") or stem.endswith(".test") or stem.endswith(".spec"):
+                tested_stems.add(re.sub(r"(_test|\.test|\.spec)$", "", stem))
+
+        # Prefer symbols in modules that have existing regression tests
+        ranked = sorted(
+            non_test_funcs,
+            key=lambda fn: (
+                0 if Path(fn["file"]).stem in tested_stems else 1,
+                fn["file"],
+                fn["name"],
+            ),
+        )
+
+        plans: List[TaskPlanItem] = []
+        seen_files: Set[str] = set()
+        feature_kinds = ("add_feature", "add_validation", "edge_case")
+        for idx, fn in enumerate(ranked):
+            if len(plans) >= max_tasks:
+                break
+            if fn["file"] in seen_files and len(ranked) > max_tasks:
+                continue
+            seen_files.add(fn["file"])
+            stem = Path(fn["file"]).stem
+            t_type = feature_kinds[idx % len(feature_kinds)]
+            task_seed = self.seed + idx * 101
+            has_reg = stem in tested_stems
+            plans.append(
+                TaskPlanItem(
+                    plan_id=f"gen_{repo_meta.name}_{stem}_{fn['name']}_{task_seed}",
+                    target_symbol=fn["name"],
+                    file_path=fn["file"],
+                    module_name=stem,
+                    task_type=t_type,
+                    seed=task_seed,
+                    domain=self._infer_domain(stem, fn["name"]),
+                    difficulty="medium",
+                    has_test_gap=not has_reg,
+                    priority_score=1.0 if has_reg else 0.6,
+                    repo_name=repo_meta.name,
+                    repo_path=repo_meta.path,
+                    repo_commit_sha=getattr(repo_meta, "commit_sha", None),
+                    subsystem=stem,
+                    public_interface=f"{stem}.{fn['name']}",
+                    behavioral_requirement=f"Extend {fn['name']} in {fn['file']} with a backward-compatible {t_type} capability.",
+                    user_problem=f"Users of {repo_meta.name} need enhanced {t_type} behavior on {fn['name']}.",
+                    acceptance_criteria=[
+                        f"Add {t_type} behavior to {fn['name']} in {fn['file']}",
+                        "Preserve all existing regression tests",
+                    ],
+                    test_strategy=f"Run new feature tests and existing {repo_meta.language} regression suite.",
+                    differentiation_reason=f"Targets distinct module {fn['file']} and symbol {fn['name']}.",
+                    metadata={"general_mode": True, "language": repo_meta.language},
+                )
+            )
         return plans
 
     @staticmethod

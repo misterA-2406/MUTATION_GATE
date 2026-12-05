@@ -12,11 +12,15 @@ from dataclasses import dataclass, field
 from enum import Enum
 import json
 
+from mutationgate.adapters import get_adapter
+from mutationgate.profiles import UnsupportedRepositoryError, detect_repo_profile
 from mutationgate.security import validate_local_repo_path, validate_remote_git_url
 
 
 APPROVED_TRACK1_REPOS: Dict[str, Tuple[str, ...]] = {
     "pallets/click": ("github.com/pallets/click",),
+    "fastapi/fastapi": ("github.com/fastapi/fastapi",),
+    "pydantic/pydantic": ("github.com/pydantic/pydantic",),
     "colinhacks/zod": ("github.com/colinhacks/zod",),
     "open-source-parsers/jsoncpp": ("github.com/open-source-parsers/jsoncpp",),
 }
@@ -118,6 +122,8 @@ class RepositoryIngestor:
                 "core.hooksPath=/dev/null",
                 "-c",
                 "core.symlinks=false",
+                "-c",
+                "http.followRedirects=false",
                 safe_url,
                 str(local_path),
             ],
@@ -162,15 +168,6 @@ class RepositoryIngestor:
                 readme_content = readme_path.read_text(encoding="utf-8", errors="ignore")[:5000]
                 break
 
-        # Extract modules, functions, classes using Python AST parsing
-        modules, functions, classes, syntax_errors = self._extract_code_structure(python_files, repo_path)
-
-        unsupported_files: List[str] = []
-        for f in repo_path.rglob("*"):
-            if f.is_file() and ".git" not in f.parts and "__pycache__" not in f.parts:
-                if f.suffix in {".ts", ".tsx", ".js", ".jsx", ".cpp", ".cc", ".cxx", ".h", ".hpp"}:
-                    unsupported_files.append(str(f.relative_to(repo_path)))
-
         commit_sha: Optional[str] = None
         remote_url: Optional[str] = None
         is_clean_git: Optional[bool] = None
@@ -189,12 +186,29 @@ class RepositoryIngestor:
                 pass
 
         approved_repo_id = self._identify_approved_repo(remote_url)
+        profile = detect_repo_profile(repo_path, approved_repo_id)
+
+        if profile.language == "typescript":
+            ts_index = get_adapter(profile).index_symbols(repo_path, profile)
+            modules = ts_index.modules
+            test_files = ts_index.test_files
+            functions = ts_index.functions
+            classes = ts_index.classes
+            syntax_errors = ts_index.syntax_errors
+            unsupported_files = []
+        else:
+            modules, functions, classes, syntax_errors = self._extract_code_structure(python_files, repo_path)
+            unsupported_files = []
+            for f in repo_path.rglob("*"):
+                if f.is_file() and ".git" not in f.parts and "__pycache__" not in f.parts:
+                    if f.suffix in {".ts", ".tsx", ".js", ".jsx", ".cpp", ".cc", ".cxx", ".h", ".hpp"}:
+                        unsupported_files.append(str(f.relative_to(repo_path)))
 
         return RepoMetadata(
             path=str(repo_path),
             name=name,
             type=repo_type,
-            language="python",
+            language=profile.language,
             has_tests=len(test_files) > 0,
             has_setup_py=has_setup_py,
             has_pyproject_toml=has_pyproject_toml,

@@ -22,9 +22,10 @@ import ast
 import json
 import re
 from pathlib import Path
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 from mutationgate.generators.repo_factory import RepoTaskPackage
+from mutationgate.profiles import REPO_PROFILES, RepoProfile
 
 
 def _extract_feature_nodeids(feature_test_filename: str, test_code: str) -> List[str]:
@@ -36,13 +37,18 @@ def _extract_feature_nodeids(feature_test_filename: str, test_code: str) -> List
     return nodeids
 
 
-def export_harbor_package(pkg: RepoTaskPackage, output_root: Path) -> Path:
+def export_harbor_package(
+    pkg: RepoTaskPackage,
+    output_root: Path,
+    profile: Optional[RepoProfile] = None,
+) -> Path:
     """Export a validated RepoTaskPackage to a Harbor 0.25.0 task directory."""
     if not re.fullmatch(r"[0-9a-f]{40}", pkg.base_commit):
         raise ValueError(f"Invalid 40-char base_commit: {pkg.base_commit!r}")
     if not pkg.preflight.passed:
         raise ValueError(f"Cannot export task '{pkg.task_id}': local pre-flight did not pass.")
 
+    prof = profile or REPO_PROFILES.get(pkg.approved_repo_id) or REPO_PROFILES["pallets/click"]
     task_dir = output_root / pkg.task_id
     env_dir = task_dir / "environment"
     sol_dir = task_dir / "solution"
@@ -60,9 +66,9 @@ def export_harbor_package(pkg: RepoTaskPackage, output_root: Path) -> Path:
         "[metadata]\n"
         f'task_id = "{pkg.task_id}"\n'
         f'repository = "{pkg.approved_repo_id}"\n'
-        'version = "8.5.1"\n'
+        f'version = "{prof.default_version}"\n'
         f'base_commit = "{pkg.base_commit}"\n'
-        'license = "BSD-3-Clause"\n\n'
+        f'license = "{prof.license}"\n\n'
         "[verifier]\n"
         "timeout_sec = 300.0\n\n"
         "[agent]\n"
@@ -74,17 +80,28 @@ def export_harbor_package(pkg: RepoTaskPackage, output_root: Path) -> Path:
 
     # 3. environment/Dockerfile
     repo_url = f"https://github.com/{pkg.approved_repo_id}.git"
-    dockerfile = (
-        "FROM python:3.12-slim\n\n"
-        "ENV PYTHONDONTWRITEBYTECODE=1 \\\n"
-        "    PYTHONUNBUFFERED=1\n\n"
-        "RUN apt-get update && apt-get install -y --no-install-recommends git \\\n"
-        "    && rm -rf /var/lib/apt/lists/*\n\n"
-        "WORKDIR /app\n\n"
-        f"RUN git clone {repo_url} /app \\\n"
-        f"    && git checkout {pkg.base_commit} \\\n"
-        "    && pip install --no-cache-dir -e . pytest==9.2.0\n"
-    )
+    if prof.language == "typescript":
+        dockerfile = (
+            f"FROM {prof.base_image}\n\n"
+            "RUN apt-get update && apt-get install -y --no-install-recommends git \\\n"
+            "    && rm -rf /var/lib/apt/lists/*\n\n"
+            "WORKDIR /app\n\n"
+            f"RUN git clone {repo_url} /app \\\n"
+            f"    && git checkout {pkg.base_commit} \\\n"
+            f"    && {prof.install_cmd}\n"
+        )
+    else:
+        dockerfile = (
+            f"FROM {prof.base_image}\n\n"
+            "ENV PYTHONDONTWRITEBYTECODE=1 \\\n"
+            "    PYTHONUNBUFFERED=1\n\n"
+            "RUN apt-get update && apt-get install -y --no-install-recommends git \\\n"
+            "    && rm -rf /var/lib/apt/lists/*\n\n"
+            "WORKDIR /app\n\n"
+            f"RUN git clone {repo_url} /app \\\n"
+            f"    && git checkout {pkg.base_commit} \\\n"
+            f"    && {prof.install_cmd}\n"
+        )
     (env_dir / "Dockerfile").write_text(dockerfile, encoding="utf-8", newline="\n")
 
     # 4. solution/fix.patch & solution/solve.sh

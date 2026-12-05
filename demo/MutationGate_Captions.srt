@@ -1,0 +1,163 @@
+1
+00:00:02,500 --> 00:00:05,080
+Generating coding tasks is easy.
+
+2
+00:00:05,080 --> 00:00:09,111
+Knowing whether they're any good is the hard part.
+
+3
+00:00:09,111 --> 00:00:16,124
+A task with weak tests can pass broken code, or fail a correct fix, and nobody notices.
+
+4
+00:00:16,124 --> 00:00:19,913
+This is MutationGate, built by team ProofForge.
+
+5
+00:00:19,913 --> 00:00:23,380
+Our idea: don't just generate coding tasks.
+
+6
+00:00:23,380 --> 00:00:25,637
+Prove they're worth solving.
+
+7
+00:00:25,637 --> 00:00:36,117
+You're looking at the command centre in archived evidence mode, so everything you'll see is recorded evidence from validated runs.
+
+8
+00:00:37,317 --> 00:00:40,786
+Everything starts from a real repository.
+
+9
+00:00:40,786 --> 00:00:49,669
+We pin Click, version 8.5.1, to one exact commit, so every task is grounded in code anyone can reproduce.
+
+10
+00:00:49,669 --> 00:01:00,582
+Repository intelligence parses the Python source into syntax trees and maps what actually exists: modules, functions and classes.
+
+11
+00:01:00,582 --> 00:01:07,520
+To be clear, the five tasks in this demo are curated feature blueprints for Click.
+
+12
+00:01:07,520 --> 00:01:11,411
+We're not claiming it works on any repository.
+
+13
+00:01:12,611 --> 00:01:16,071
+Task Studio holds the five generated tasks.
+
+14
+00:01:16,071 --> 00:01:29,023
+Each is a real feature request for Click, such as a human-readable byte-size parameter type, mutually exclusive options, and a pre-invoke hook on command groups.
+
+15
+00:01:29,023 --> 00:01:36,022
+Open one, and you get the task description, a reference solution, and regression tests.
+
+16
+00:01:36,022 --> 00:01:40,285
+The reference solution proves the task can be solved.
+
+17
+00:01:40,285 --> 00:01:43,101
+The tests define what solved means.
+
+18
+00:01:44,301 --> 00:01:48,978
+Now the core: the Adaptive Triad, three independent checks.
+
+19
+00:01:48,978 --> 00:01:54,527
+MutationRunner injects small faults and asks whether the tests notice.
+
+20
+00:01:54,527 --> 00:01:58,649
+OracleShield inspects the solution's code structure.
+
+21
+00:01:58,649 --> 00:02:05,783
+AgentProbe runs baseline solvers to see whether the task separates good attempts from bad.
+
+22
+00:02:05,783 --> 00:02:09,588
+In this recording AgentProbe used baseline mode.
+
+23
+00:02:09,588 --> 00:02:15,216
+Live language-model evaluation needs an API key, and we did not run it.
+
+24
+00:02:16,416 --> 00:02:20,938
+Here are the mutation diagnostics for the byte-size task.
+
+25
+00:02:20,938 --> 00:02:24,349
+Twelve mutants were generated and executed.
+
+26
+00:02:24,349 --> 00:02:30,934
+Five were killed and seven survived, a mutation score of zero point four one seven.
+
+27
+00:02:30,934 --> 00:02:35,376
+Survivors show assertions that missed an injected fault.
+
+28
+00:02:35,376 --> 00:02:42,516
+We show that openly, next to the triad's decision, so you can judge the evidence yourself.
+
+29
+00:02:43,716 --> 00:02:49,523
+Accepted tasks are exported in Harbor format, version zero point two five.
+
+30
+00:02:49,523 --> 00:02:52,506
+Harbor Centre lists all five packages.
+
+31
+00:02:52,506 --> 00:03:01,059
+In the recorded validation, the no-op solution scores zero and the reference oracle scores one on every task.
+
+32
+00:03:01,059 --> 00:03:05,219
+Doing nothing fails, and the correct solution passes.
+
+33
+00:03:05,219 --> 00:03:13,616
+These results come from archived validated runs in the manifest, not from a fresh Docker run in this video.
+
+34
+00:03:14,816 --> 00:03:17,865
+The Evidence Vault is the audit trail.
+
+35
+00:03:17,865 --> 00:03:28,938
+For each task it records provenance, patch hashes, and verification records, so every claim in this demo traces back to a stored artifact.
+
+36
+00:03:30,138 --> 00:03:36,827
+The Calibration Lab compares mutation score with agent outcomes across forty runs.
+
+37
+00:03:36,827 --> 00:03:40,008
+The correlation is zero, and we say so.
+
+38
+00:03:40,008 --> 00:03:46,370
+With a sample this small, we report no relationship rather than overclaim one.
+
+39
+00:03:47,570 --> 00:03:59,922
+A pinned repository, five curated tasks, three independent checks, Harbor packaging, and an evidence trail, with every result labeled archived or live.
+
+40
+00:03:59,922 --> 00:04:03,848
+MutationGate doesn't just generate coding tasks.
+
+41
+00:04:03,848 --> 00:04:07,857
+It provides evidence that they are worth solving.

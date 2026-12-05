@@ -18,6 +18,7 @@ from typing import Dict, List, Optional
 _SENSITIVE_SUBSTRINGS = (
     "KEY", "TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL",
     "AWS_", "OPENAI_", "ANTHROPIC_", "GEMINI_", "GOOGLE_", "AZURE_", "HF_",
+    "RENDER_", "DATABASE_URL", "PGPASSWORD", "REDIS_",
 )
 
 

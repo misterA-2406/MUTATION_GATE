@@ -415,6 +415,7 @@ class MutationRunner:
         git_patch: str,
         feature_test_filename: str,
         feature_test_code: str,
+        source_root: str = "src",
     ) -> MutationResult:
         """Run bounded mutation diagnostics on lines introduced by git_patch inside an isolated repo copy."""
         import shutil
@@ -465,7 +466,8 @@ class MutationRunner:
 
             test_path = work_repo / "tests" / feature_test_filename
             test_path.write_text(feature_test_code, encoding="utf-8", newline="\n")
-            env = scrubbed_env(pythonpath=work_repo / "src")
+            py_root = (work_repo / source_root).resolve() if source_root != "." else work_repo.resolve()
+            env = scrubbed_env(pythonpath=py_root)
 
             for rel_file, added_set in added_by_file.items():
                 if not rel_file.endswith(".py"):

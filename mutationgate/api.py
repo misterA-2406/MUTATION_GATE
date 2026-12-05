@@ -35,6 +35,7 @@ from mutationgate.calibration import CalibrationRunner, CalibrationPool
 from mutationgate.generators.repo_factory import RepoTaskFactory
 from mutationgate.harbor_artifacts import resolve_harbor_validation
 from mutationgate.harbor_exporter import export_harbor_package
+from mutationgate.profiles import REPO_PROFILES
 from mutationgate.security import redact_secrets
 from mutationgate.storage import StateStore
 from mutationgate.test_fixtures import create_calculator_test_repo, create_package_test_repo
@@ -159,7 +160,7 @@ def healthcheck():
 
     docker_ok = False
     try:
-        dres = subprocess.run(["docker", "info", "--format", "{{.ServerVersion}}"], capture_output=True, text=True, timeout=5)
+        dres = subprocess.run(["docker", "info", "--format", "{{.ServerVersion}}"], capture_output=True, text=True, timeout=2)
         docker_ok = dres.returncode == 0 and bool(dres.stdout.strip())
     except Exception:
         pass
@@ -756,8 +757,16 @@ def plan_track1_tasks(req: Track1PlanRequest):
         raise HTTPException(status_code=400, detail=redact_secrets(str(exc)))
 
 
+_TRACK1_SEMAPHORE = threading.Semaphore(1)
+
+
 def _execute_track1_job(job_id: str, req: Track1RunRequest) -> None:
     """Background worker executing the real Track 1 pipeline and persisting results to SQLite."""
+    with _TRACK1_SEMAPHORE:
+        _execute_track1_job_inner(job_id, req)
+
+
+def _execute_track1_job_inner(job_id: str, req: Track1RunRequest) -> None:
     try:
         STATE_STORE.update_job(job_id, status="running", progress="Ingesting approved repository")
         target = _resolve_track1_repo_path(req.repo_path)
@@ -994,6 +1003,27 @@ def trigger_harbor_validation(task_id: str):
 
     threading.Thread(target=_run_harbor, daemon=True).start()
     return {"success": True, "job_id": job_id}
+
+
+@app.get("/api/profiles")
+def list_repo_profiles():
+    """Return supported repository profiles and compatibility metadata."""
+    return {
+        "profiles": [
+            {
+                "repo_id": p.repo_id,
+                "language": p.language,
+                "source_root": p.source_root,
+                "test_root": p.test_root,
+                "base_image": p.base_image,
+                "license": p.license,
+                "default_version": p.default_version,
+                "experimental": p.experimental,
+                "notes": p.notes,
+            }
+            for p in REPO_PROFILES.values()
+        ]
+    }
 
 
 @app.get("/", response_class=HTMLResponse)

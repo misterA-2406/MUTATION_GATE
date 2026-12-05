@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: mutationgate
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: mutationgate-data
+      mountPath: /var/data
+      sizeGB: 2
+    envVars:
+      - key: MUTATIONGATE_DB_PATH
+        value: /var/data/mutationgate.db
+      - key: MUTATIONGATE_PUBLIC_MODE
+        value: "1"
+      - key: MUTATIONGATE_API_TOKEN
+        sync: false
+      - key: MUTATIONGATE_CORS_ORIGINS
+        sync: false
+      - key: MUTATIONGATE_LLM_API_KEY
+        sync: false
