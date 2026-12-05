@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 import json
 
+from mutationgate.security import validate_local_repo_path, validate_remote_git_url
+
 
 APPROVED_TRACK1_REPOS: Dict[str, Tuple[str, ...]] = {
     "pallets/click": ("github.com/pallets/click",),
@@ -91,28 +93,34 @@ class RepositoryIngestor:
         if is_remote:
             local_path = self._clone_repository(repo_path)
         else:
-            local_path = Path(repo_path).resolve()
-            if not local_path.exists():
-                raise ValueError(f"Repository path does not exist: {repo_path}")
+            local_path = validate_local_repo_path(repo_path)
 
         metadata = self._analyze_repository(local_path, RepoType.REMOTE if is_remote else RepoType.LOCAL)
         return metadata
 
     def _clone_repository(self, repo_url: str, max_size_mb: int = 50) -> Path:
-        """Clone a remote HTTPS repository to local workspace with allow-list and size cap."""
-        from urllib.parse import urlparse
-        parsed = urlparse(repo_url)
-        if parsed.scheme != "https" or not parsed.netloc:
-            raise ValueError(f"Rejected git URL '{repo_url}': only https:// URLs are allow-listed.")
+        """Clone a remote HTTPS repository to local workspace with SSRF, allow-list, hook, and size guards."""
+        safe_url, _host = validate_remote_git_url(repo_url)
 
-        repo_name = repo_url.rstrip('/').split('/')[-1].replace('.git', '')
+        repo_name = safe_url.rstrip('/').split('/')[-1].replace('.git', '')
         local_path = self.mutationgate_workspace / repo_name
 
         if local_path.exists():
             shutil.rmtree(local_path)
 
         result = subprocess.run(
-            ["git", "clone", "--depth", "1", repo_url, str(local_path)],
+            [
+                "git",
+                "clone",
+                "--depth",
+                "1",
+                "-c",
+                "core.hooksPath=/dev/null",
+                "-c",
+                "core.symlinks=false",
+                safe_url,
+                str(local_path),
+            ],
             capture_output=True,
             text=True,
             timeout=120

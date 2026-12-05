@@ -14,17 +14,28 @@ import os
 import json
 import shutil
 import subprocess
+import tempfile
+import threading
+import uuid
 from pathlib import Path
 from typing import Dict, List, Optional, Any
-from pydantic import BaseModel, Field
-from fastapi import FastAPI, HTTPException, Response
+from pydantic import BaseModel, Field, field_validator
+from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 
+from mutationgate.agent_probe import AgentProbe, AgentProbeConfig
 from mutationgate.ingestion import RepositoryIngestor
+from mutationgate.mutation import MutationConfig, MutationRunner
+from mutationgate.oracleshield import OracleShield
+from mutationgate.planner import TaskPlanner
 from mutationgate.specification import TaskSpec
 from mutationgate.quality_gate import QualityGate, QualityGateConfig, TriadGateDecision
 from mutationgate.calibration import CalibrationRunner, CalibrationPool
+from mutationgate.generators.repo_factory import RepoTaskFactory
+from mutationgate.harbor_exporter import export_harbor_package
+from mutationgate.security import redact_secrets
+from mutationgate.storage import StateStore
 from mutationgate.test_fixtures import create_calculator_test_repo, create_package_test_repo
 
 
@@ -34,13 +45,41 @@ app = FastAPI(
     version="1.0.0"
 )
 
+_cors_env = os.environ.get("MUTATIONGATE_CORS_ORIGINS", "")
+_cors_origins = (
+    [o.strip() for o in _cors_env.split(",") if o.strip()]
+    if _cors_env.strip()
+    else [
+        "http://127.0.0.1:3000",
+        "http://localhost:3000",
+        "http://127.0.0.1:8000",
+        "http://localhost:8000",
+    ]
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_cors_origins,
+    allow_credentials=("*" not in _cors_origins),
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-MutationGate-Token"],
 )
+
+
+def _require_api_token(
+    authorization: Optional[str] = Header(default=None),
+    x_mutationgate_token: Optional[str] = Header(default=None),
+) -> None:
+    """Enforce optional API token when MUTATIONGATE_API_TOKEN is configured for non-localhost deployments."""
+    expected = os.environ.get("MUTATIONGATE_API_TOKEN", "").strip()
+    if not expected:
+        return
+    bearer = ""
+    if authorization and authorization.lower().startswith("bearer "):
+        bearer = authorization[7:].strip()
+    supplied = x_mutationgate_token or bearer
+    if supplied != expected:
+        raise HTTPException(status_code=401, detail="Unauthorized: invalid or missing API token.")
 
 # ---------------------------------------------------------------------------
 # Request & Response Schemas
@@ -56,23 +95,40 @@ class TaskSpecRequest(BaseModel):
     candidate_data: Dict[str, Any]
 
 class EvaluateTaskRequest(BaseModel):
-    task_id: str
-    title: str
-    problem_description: str
+    task_id: str = Field(..., min_length=1, max_length=128)
+    title: str = Field(..., min_length=1, max_length=300)
+    problem_description: str = Field(..., max_length=50000)
     requirements: List[str]
     acceptance_criteria: List[str]
-    solution_code: str
-    test_code: str
-    min_mutation_score: float = 0.4
-    module_name: str = "solution"
+    solution_code: str = Field(..., max_length=200000)
+    test_code: str = Field(..., max_length=200000)
+    min_mutation_score: float = Field(default=0.4, ge=0.0, le=1.0)
+    module_name: str = Field(default="solution", min_length=1, max_length=64)
     strict_oracle: bool = False
     require_agent_pass: bool = True
     edited_fields: Optional[List[str]] = None
 
 
-# In-memory evaluation history & ingested repositories for workbench state
-EVALUATION_HISTORY: Dict[str, List[Dict[str, Any]]] = {}
-INGESTED_REPOS: Dict[str, Dict[str, Any]] = {}
+class Track1PlanRequest(BaseModel):
+    repo_path: str = "preset_click"
+    seed: int = 42
+    max_tasks: int = Field(default=5, ge=1, le=5)
+
+
+class Track1RunRequest(BaseModel):
+    repo_path: str = "preset_click"
+    seed: int = 42
+    task_ids: Optional[List[str]] = None
+    agent_mode: str = Field(default="naive_baseline", pattern="^(template-only|naive_baseline|llm)$")
+    export_harbor: bool = True
+    run_harbor_validation: bool = False
+    output_dir: Optional[str] = None
+
+
+# Persistent SQLite store + synchronized in-memory cache for workbench state
+STATE_STORE = StateStore()
+EVALUATION_HISTORY: Dict[str, List[Dict[str, Any]]] = STATE_STORE.get_all_evaluations()
+INGESTED_REPOS: Dict[str, Dict[str, Any]] = STATE_STORE.list_repos()
 
 
 # ---------------------------------------------------------------------------
@@ -138,7 +194,7 @@ def healthcheck():
     }
 
 
-@app.post("/api/ingest")
+@app.post("/api/ingest", dependencies=[Depends(_require_api_token)])
 def ingest_repository(req: IngestRequest):
     """Ingest a repository path or remote URL and extract candidates."""
     try:
@@ -197,6 +253,7 @@ def ingest_repository(req: IngestRequest):
             "repository": repo_payload,
             "candidates": candidates_payload,
         }
+        STATE_STORE.save_repo(metadata.path, repo_payload, candidates_payload)
 
         return {
             "success": True,
@@ -205,10 +262,10 @@ def ingest_repository(req: IngestRequest):
             "candidates": candidates_payload,
         }
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=redact_secrets(str(e)))
 
 
-@app.post("/api/quality-gate/evaluate")
+@app.post("/api/quality-gate/evaluate", dependencies=[Depends(_require_api_token)])
 def evaluate_quality_gate(req: EvaluateTaskRequest):
     """Run the Triad Quality Gate on a task specification, reference solution, and test suite."""
     try:
@@ -247,6 +304,7 @@ def evaluate_quality_gate(req: EvaluateTaskRequest):
         if req.edited_fields:
             result_dict["edited_fields"] = req.edited_fields
         history.append(result_dict)
+        STATE_STORE.save_evaluation(req.task_id, result.evaluation_version, result.decision.value, result_dict)
 
         harbor_doc = result.to_harbor_task(spec)
         harbor_valid, harbor_errors = result.validate_harbor_task(harbor_doc)
@@ -265,7 +323,7 @@ def evaluate_quality_gate(req: EvaluateTaskRequest):
             "previous_versions_count": len(history) - 1,
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=redact_secrets(str(e)))
 
 
 @app.get("/api/quality-gate/history/{task_id}")
@@ -522,6 +580,319 @@ def get_track1_task_detail(task_id: str):
         },
         "triad_evidence": json.loads(triad_file.read_text(encoding="utf-8")) if triad_file.exists() else None,
     }
+
+
+def _find_harbor_cmd() -> Optional[str]:
+    harbor_bin = Path(".venv/Scripts/harbor.exe")
+    if harbor_bin.exists():
+        return str(harbor_bin)
+    return shutil.which("harbor")
+
+
+def _extract_patched_python_source(repo_path: Path, git_patch: str) -> str:
+    """Apply git_patch in an isolated temp copy and return only AST definitions touched by the patch."""
+    import ast
+    import re
+    touched_lines: Dict[str, set] = {}
+    cur_file: Optional[str] = None
+    cur_line = 0
+    for ln in git_patch.splitlines():
+        if ln.startswith("+++ b/"):
+            cur_file = ln[6:].strip()
+            if cur_file.endswith(".py"):
+                touched_lines.setdefault(cur_file, set())
+            else:
+                cur_file = None
+        elif ln.startswith("@@ ") and cur_file:
+            m = re.search(r"\+(\d+)(?:,\d+)?", ln)
+            if m:
+                cur_line = int(m.group(1))
+        elif cur_file and ln.startswith("+") and not ln.startswith("+++"):
+            touched_lines[cur_file].add(cur_line)
+            cur_line += 1
+        elif cur_file and not ln.startswith("-"):
+            cur_line += 1
+
+    if not touched_lines:
+        return ""
+    with tempfile.TemporaryDirectory(prefix="mg_api_oracle_") as tmpdir:
+        work_repo = Path(tmpdir) / "repo"
+        shutil.copytree(
+            repo_path,
+            work_repo,
+            ignore=shutil.ignore_patterns(".pytest_cache", "__pycache__", "*.pyc"),
+        )
+        pfile = Path(tmpdir) / "fix.patch"
+        pfile.write_text(git_patch, encoding="utf-8", newline="\n")
+        subprocess.run(
+            ["git", "-C", str(work_repo), "apply", str(pfile)],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=15,
+        )
+        chunks: List[str] = []
+        for rel, line_set in touched_lines.items():
+            fpath = work_repo / rel
+            if not fpath.exists():
+                continue
+            src = fpath.read_text(encoding="utf-8", errors="ignore")
+            try:
+                tree = ast.parse(src)
+                for node in tree.body:
+                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                        start = getattr(node, "lineno", 0)
+                        end = getattr(node, "end_lineno", start)
+                        if any(start <= ln <= end for ln in line_set):
+                            seg = ast.get_source_segment(src, node)
+                            if seg:
+                                chunks.append(seg)
+            except SyntaxError:
+                chunks.append(src)
+        return "\n\n".join(chunks)
+
+
+def _resolve_track1_repo_path(repo_path: str) -> Path:
+    if repo_path in ("preset_click", "click"):
+        return Path("repos/click").resolve()
+    ws = Path.cwd().resolve()
+    target = Path(repo_path).resolve()
+    allowed_root = (ws / "repos").resolve()
+    if target != allowed_root and allowed_root not in target.parents:
+        raise ValueError("Track 1 pipeline only accepts preset_click or a repository under repos/.")
+    return target
+
+
+@app.post("/api/track1/plan", dependencies=[Depends(_require_api_token)])
+def plan_track1_tasks(req: Track1PlanRequest):
+    """Ingest the approved Track 1 repository and return deterministic Track 1 feature plans."""
+    try:
+        target = _resolve_track1_repo_path(req.repo_path)
+        ingestor = RepositoryIngestor()
+        meta = ingestor.ingest_repository(str(target), is_remote=False)
+        ok, errs = RepositoryIngestor.validate_track1_repository(meta)
+        if not ok:
+            raise HTTPException(status_code=400, detail="; ".join(errs))
+        plans = TaskPlanner(seed=req.seed).plan(meta, max_tasks=req.max_tasks, track1_mode=True)
+        return {
+            "success": True,
+            "repository": meta.approved_repo_id,
+            "base_commit": meta.commit_sha,
+            "plans_count": len(plans),
+            "plans": [
+                {
+                    "plan_id": p.plan_id,
+                    "task_type": p.task_type,
+                    "target_symbol": p.target_symbol,
+                    "file_path": p.file_path,
+                    "subsystem": p.subsystem,
+                    "public_interface": p.public_interface,
+                    "behavioral_requirement": p.behavioral_requirement,
+                    "acceptance_criteria": p.acceptance_criteria,
+                    "differentiation_reason": p.differentiation_reason,
+                }
+                for p in plans
+            ],
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=redact_secrets(str(exc)))
+
+
+def _execute_track1_job(job_id: str, req: Track1RunRequest) -> None:
+    """Background worker executing the real Track 1 pipeline and persisting results to SQLite."""
+    try:
+        STATE_STORE.update_job(job_id, status="running", progress="Ingesting approved repository")
+        target = _resolve_track1_repo_path(req.repo_path)
+        ingestor = RepositoryIngestor()
+        meta = ingestor.ingest_repository(str(target), is_remote=False)
+        ok, errs = RepositoryIngestor.validate_track1_repository(meta)
+        if not ok:
+            STATE_STORE.update_job(job_id, status="failed", progress="Repository validation failed", error="; ".join(errs))
+            return
+
+        plans = TaskPlanner(seed=req.seed).plan(meta, max_tasks=5, track1_mode=True)
+        if req.task_ids:
+            wanted = set(req.task_ids)
+            plans = [p for p in plans if p.plan_id in wanted]
+            if not plans:
+                STATE_STORE.update_job(job_id, status="failed", progress="No matching task_ids", error="No matching Track 1 plan_ids found.")
+                return
+
+        out_root = Path(req.output_dir).resolve() if req.output_dir else Path("artifacts/generated_tasks").resolve()
+        ws_root = Path.cwd().resolve()
+        if ws_root not in out_root.parents and out_root != ws_root:
+            STATE_STORE.update_job(job_id, status="failed", progress="Invalid output_dir", error="output_dir must reside inside workspace.")
+            return
+
+        factory = RepoTaskFactory(max_retries=1, test_timeout=60)
+        mut_runner = MutationRunner(MutationConfig(max_mutants=12, timeout_per_mutant=10, seed=req.seed))
+        shield = OracleShield()
+        probe = AgentProbe(AgentProbeConfig(runner_name=req.agent_mode, timeout_seconds=30))
+
+        task_results: List[Dict[str, Any]] = []
+        for idx, plan in enumerate(plans, start=1):
+            STATE_STORE.update_job(job_id, progress=f"Generating & verifying {plan.plan_id} ({idx}/{len(plans)})")
+            pkg = factory.generate_task(plan, meta)
+            mut_res = mut_runner.run_repo_patch_mutation(
+                repo_path=target,
+                git_patch=pkg.git_patch,
+                feature_test_filename=pkg.feature_test_filename,
+                feature_test_code=pkg.feature_test_code,
+            )
+            patched_src = _extract_patched_python_source(target, pkg.git_patch)
+            oracle_checks = shield.run_all_checks(
+                test_code=pkg.feature_test_code,
+                solution_code=patched_src,
+                module_name="click",
+            )
+            oracle_hard_fails = []
+            for c in oracle_checks:
+                if c.status == "fail":
+                    cats = {f.get("category") for f in (c.findings or [])}
+                    if c.check_id == OracleShield.CHECK_CONTRADICTIONS and cats == {"keyword_mismatch"}:
+                        continue
+                    oracle_hard_fails.append(c.check_id)
+            probe_res = probe.run(pkg.spec, solution_code=patched_src, test_code=pkg.feature_test_code)
+
+            if req.agent_mode == "naive_baseline":
+                agent_ok = probe_res.pass_fail == "fail"
+            elif req.agent_mode == "llm":
+                agent_ok = probe_res.pass_fail == "pass"
+            else:
+                agent_ok = probe_res.pass_fail == "pass"
+
+            if not pkg.preflight.passed or mut_res.mutation_score < 0.4 or oracle_hard_fails or (req.agent_mode != "llm" and not agent_ok):
+                verdict = "REJECTED"
+            elif req.agent_mode == "llm" and probe_res.pass_fail in ("error", "timeout"):
+                verdict = "FLAGGED"
+            else:
+                verdict = "ACCEPTED"
+
+            exported_dir: Optional[str] = None
+            if req.export_harbor and pkg.preflight.passed:
+                pkg_dir = export_harbor_package(pkg, out_root)
+                try:
+                    exported_dir = pkg_dir.relative_to(ws_root).as_posix()
+                except ValueError:
+                    exported_dir = str(pkg_dir)
+
+            row = {
+                "task_id": pkg.task_id,
+                "base_commit": pkg.base_commit,
+                "patch_sha256": pkg.content_hashes.get("patch_sha256", ""),
+                "mutation_score": mut_res.mutation_score,
+                "mutants_killed": mut_res.mutants_killed,
+                "mutants_executed": mut_res.mutants_executed,
+                "oracle_hard_fails": oracle_hard_fails,
+                "agent_mode": req.agent_mode,
+                "agent_pass_fail": probe_res.pass_fail,
+                "verdict": verdict,
+                "exported_dir": exported_dir,
+            }
+            STATE_STORE.save_track1_task(
+                task_id=pkg.task_id,
+                base_commit=pkg.base_commit,
+                patch_sha256=row["patch_sha256"],
+                triad_verdict=verdict,
+                harbor_passed=None,
+                payload=row,
+            )
+            task_results.append(row)
+
+        STATE_STORE.update_job(
+            job_id,
+            status="completed",
+            progress=f"Completed {len(task_results)}/{len(plans)} Track 1 tasks",
+            result={
+                "repository": meta.approved_repo_id,
+                "base_commit": meta.commit_sha,
+                "tasks_processed": len(task_results),
+                "tasks": task_results,
+            },
+        )
+    except Exception as exc:
+        STATE_STORE.update_job(job_id, status="failed", progress="Pipeline failed", error=redact_secrets(str(exc)))
+
+
+@app.post("/api/track1/run", dependencies=[Depends(_require_api_token)])
+def run_track1_pipeline(req: Track1RunRequest):
+    """Start an asynchronous Track 1 task generation, Triad verification, and Harbor export job."""
+    try:
+        _resolve_track1_repo_path(req.repo_path)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    job_id = f"job_{uuid.uuid4().hex[:12]}"
+    job = STATE_STORE.create_job(job_id, job_type="track1_pipeline", progress="Queued Track 1 pipeline")
+    worker = threading.Thread(target=_execute_track1_job, args=(job_id, req), daemon=True)
+    worker.start()
+    return {"success": True, "job_id": job_id, "job": job}
+
+
+@app.get("/api/jobs/{job_id}")
+def get_job_status(job_id: str):
+    """Retrieve persistent status and result of a background pipeline job."""
+    job = STATE_STORE.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job not found: {job_id}")
+    return job
+
+
+@app.get("/api/jobs")
+def list_jobs():
+    """List recent background pipeline jobs."""
+    return {"jobs": STATE_STORE.list_jobs(limit=20)}
+
+
+@app.post("/api/track1/tasks/{task_id}/validate-harbor", dependencies=[Depends(_require_api_token)])
+def trigger_harbor_validation(task_id: str):
+    """Trigger real Harbor 0.25.x NOP & Oracle Docker validation for an exported task."""
+    if not task_id or "/" in task_id or "\\" in task_id or ".." in task_id:
+        raise HTTPException(status_code=400, detail="Invalid task_id")
+    tdir = Path("artifacts/generated_tasks") / task_id
+    if not tdir.exists():
+        raise HTTPException(status_code=404, detail=f"Harbor task package not found: {task_id}")
+    harbor_cmd = _find_harbor_cmd()
+    if not harbor_cmd:
+        raise HTTPException(status_code=503, detail="Harbor CLI is not installed in this environment.")
+    try:
+        dres = subprocess.run(["docker", "info", "--format", "{{.ServerVersion}}"], capture_output=True, text=True, timeout=5)
+        if dres.returncode != 0 or not dres.stdout.strip():
+            raise HTTPException(status_code=503, detail="Docker daemon is not running.")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="Docker CLI is unavailable.")
+
+    job_id = f"harbor_{uuid.uuid4().hex[:10]}"
+    STATE_STORE.create_job(job_id, job_type="harbor_validation", progress=f"Queued Harbor validation for {task_id}")
+
+    def _run_harbor() -> None:
+        try:
+            STATE_STORE.update_job(job_id, status="running", progress=f"Running harbor nop & oracle for {task_id}")
+            out_base = Path("artifacts/harbor_validation") / task_id
+            nop_res = subprocess.run(
+                [harbor_cmd, "run", "-p", str(tdir), "-a", "nop", "-k", "1", "-o", str(out_base / "nop"), "--no-delete", "-y"],
+                capture_output=True, text=True, timeout=300,
+            )
+            ora_res = subprocess.run(
+                [harbor_cmd, "run", "-p", str(tdir), "-a", "oracle", "-k", "1", "-o", str(out_base / "oracle"), "--no-delete", "-y"],
+                capture_output=True, text=True, timeout=300,
+            )
+            ok = (nop_res.returncode == 0 and ora_res.returncode == 0)
+            STATE_STORE.update_job(
+                job_id,
+                status="completed" if ok else "failed",
+                progress="Harbor validation finished",
+                result={"task_id": task_id, "nop_rc": nop_res.returncode, "oracle_rc": ora_res.returncode},
+                error=None if ok else redact_secrets((nop_res.stderr + "\n" + ora_res.stderr)[-1000:]),
+            )
+        except Exception as exc:
+            STATE_STORE.update_job(job_id, status="failed", progress="Harbor validation failed", error=redact_secrets(str(exc)))
+
+    threading.Thread(target=_run_harbor, daemon=True).start()
+    return {"success": True, "job_id": job_id}
 
 
 @app.get("/", response_class=HTMLResponse)

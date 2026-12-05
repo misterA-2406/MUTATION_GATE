@@ -1,0 +1,9 @@
+# Verified compatible runtime & test dependencies for Python 3.12.10
+fastapi==0.165.1
+opentelemetry-api==1.45.3
+uvicorn==0.55.0
+pydantic==2.14.4
+httpx==0.28.1
+GitPython==3.2.1
+matplotlib==3.11.2
+pytest==9.2.0

@@ -7,14 +7,16 @@ Measures: pass@1, retry count, token usage (approx), wall-clock time.
 Integrates with Quality Gate (B-M8) as one of three signals.
 """
 
+import hashlib
 import os
 import sys
 import tempfile
 import time
 import json
 import re
+import urllib.request
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional, Any, Tuple
 from pathlib import Path
 from enum import Enum
 
@@ -87,22 +89,63 @@ class AgentProbe:
 
         return result
 
+    @staticmethod
+    def _strip_code_fences(text: str) -> str:
+        text = text.strip()
+        m = re.search(r"```(?:python)?\s*\n(.*?)```", text, flags=re.DOTALL)
+        return m.group(1).strip() if m else text
+
+    def _invoke_llm_solution(self, task_spec: Any, api_key: str) -> Tuple[Optional[str], Dict[str, Any], Optional[str]]:
+        """Call an OpenAI-compatible HTTP endpoint to synthesize solution.py from task_spec only."""
+        base_url = os.environ.get("MUTATIONGATE_LLM_BASE_URL", "https://api.openai.com/v1/chat/completions")
+        model = os.environ.get("MUTATIONGATE_LLM_MODEL", self.config.agent_model.value)
+        prompt = (
+            "Write a self-contained Python module `solution.py` that satisfies the specification below.\n"
+            "Return ONLY valid Python code, with no explanations.\n\n"
+            f"Title: {getattr(task_spec, 'title', '')}\n"
+            f"Problem:\n{getattr(task_spec, 'problem_description', '')}\n"
+            f"Requirements: {json.dumps(getattr(task_spec, 'requirements', []))}\n"
+            f"Acceptance Criteria: {json.dumps(getattr(task_spec, 'acceptance_criteria', []))}\n"
+        )
+        body = json.dumps({
+            "model": model,
+            "temperature": 0.0,
+            "messages": [{"role": "user", "content": prompt}],
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            base_url,
+            data=body,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=min(self.config.timeout_seconds, 60)) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
+            content = raw["choices"][0]["message"]["content"]
+            code = self._strip_code_fences(content)
+            usage = raw.get("usage") or {}
+            meta = {
+                "model_identity": raw.get("model", model),
+                "usage": usage,
+                "base_url": base_url,
+            }
+            return code, meta, None
+        except Exception as exc:
+            return None, {"model_identity": model, "base_url": base_url}, str(exc)
+
     def _execute_agent_probe(self, task_spec, solution_code, test_code) -> AgentProbeResult:
         """Execute the agent probe logic."""
         start_time = time.time()
 
-        # Since we don't have SWE-agent installed, use a Python-based
-        # approach that attempts to solve the task by examining the code and
-        # trying to make the tests pass.
-
         agent_model = self.config.agent_model
-
-        # Generate a unique task ID
         task_id = task_spec.task_id
-
-        # Write the task materials to a temporary directory
         runner_name = self.config.runner_name
         candidate_solution = solution_code
+        llm_meta: Dict[str, Any] = {}
+
         if runner_name == "naive_baseline":
             # Naive baseline deliberately emits a minimal stub that should fail real tests
             candidate_solution = (
@@ -125,6 +168,26 @@ class AgentProbe:
                     reproducibility_metadata={"runner_name": "llm", "live_llm": False},
                     runner_name="llm",
                 )
+            generated_code, llm_meta, llm_err = self._invoke_llm_solution(task_spec, api_key)
+            if llm_err or not generated_code:
+                return AgentProbeResult(
+                    task_id=task_spec.task_id,
+                    agent_model=agent_model,
+                    pass_fail="error",
+                    execution_time=round(time.time() - start_time, 3),
+                    attempts=1,
+                    test_results="",
+                    error_info=f"Live LLM generation failed: {llm_err or 'empty response'}",
+                    token_info={"token_source": "llm_error"},
+                    token_info_estimated=False,
+                    reproducibility_metadata={
+                        "runner_name": "llm",
+                        "live_llm": True,
+                        "model_identity": llm_meta.get("model_identity"),
+                    },
+                    runner_name="llm",
+                )
+            candidate_solution = generated_code
 
         with tempfile.TemporaryDirectory(prefix="mutationgate_agent_") as tmpdir:
             tmp = Path(tmpdir)
@@ -171,33 +234,49 @@ class AgentProbe:
             else:
                 pass_fail = "fail"
 
-        # Collect token info (approximate, since we're not calling a real API)
-        token_info = None
-        token_info_estimated = True
-        # In a real API scenario, we'd have actual token counts
-        # Here we estimate based on code size
-        code_size = len(solution_code) + len(test_code)
-        estimated_input_tokens = max(1, code_size // 4)
-        estimated_output_tokens = max(1, len(test_output) // 2)
-        token_info = {
-            "estimated_input_tokens": estimated_input_tokens,
-            "estimated_output_tokens": estimated_output_tokens,
-            "total_estimated_tokens": estimated_input_tokens + estimated_output_tokens,
-            "token_source": "code_size_based_estimation",
-            "telemetry_mode": (
-                "naive_baseline_stub"
-                if runner_name == "naive_baseline"
-                else "reference_solution_sanity_check_not_live_llm"
-            ),
-        }
+        usage = llm_meta.get("usage") or {}
+        if runner_name == "llm" and usage:
+            token_info_estimated = False
+            prompt_tok = int(usage.get("prompt_tokens", 0))
+            comp_tok = int(usage.get("completion_tokens", 0))
+            total_tok = int(usage.get("total_tokens", prompt_tok + comp_tok))
+            token_info = {
+                "prompt_tokens": prompt_tok,
+                "completion_tokens": comp_tok,
+                "total_tokens": total_tok,
+                "token_source": "llm_provider_usage",
+                "telemetry_mode": "live_llm_agent_evaluation",
+            }
+        else:
+            token_info_estimated = True
+            code_size = len(candidate_solution) + len(test_code)
+            estimated_input_tokens = max(1, code_size // 4)
+            estimated_output_tokens = max(1, len(test_output) // 2)
+            token_info = {
+                "estimated_input_tokens": estimated_input_tokens,
+                "estimated_output_tokens": estimated_output_tokens,
+                "total_estimated_tokens": estimated_input_tokens + estimated_output_tokens,
+                "token_source": "code_size_based_estimation",
+                "telemetry_mode": (
+                    "live_llm_agent_evaluation"
+                    if runner_name == "llm"
+                    else (
+                        "naive_baseline_stub"
+                        if runner_name == "naive_baseline"
+                        else "reference_solution_sanity_check_not_live_llm"
+                    )
+                ),
+            }
 
-        # Reproducibility metadata
         reproducibility_metadata = {
             "run_id": f"agent_{self.run_count}_{int(start_time)}",
             "sandbox_dir": tmpdir,
-            "agent_model": agent_model.value,
+            "agent_model": llm_meta.get("model_identity", agent_model.value),
             "timeout_seconds": self.config.timeout_seconds,
-            "attempts": attempts
+            "attempts": attempts,
+            "runner_name": runner_name,
+            "live_llm": runner_name == "llm",
+            "candidate_solution_sha256": hashlib.sha256(candidate_solution.encode("utf-8")).hexdigest(),
         }
 
         execution_time = round(time.time() - start_time, 3)

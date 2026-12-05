@@ -487,9 +487,16 @@ label.field-label { display: block; font-size: 11px; font-weight: 500; color: va
             </div>
             <div class="flex gap-2 items-center">
               <span id="track1EnvBadges" class="text-xxs mono text-sec"></span>
+              <select id="track1AgentMode" class="select text-xxs" style="width:auto;padding:4px 8px;">
+                <option value="naive_baseline">AgentProbe: naive_baseline</option>
+                <option value="template-only">AgentProbe: template-only</option>
+                <option value="llm">AgentProbe: llm (live API key)</option>
+              </select>
+              <button class="btn btn-primary btn-sm" id="btnRunTrack1" onclick="MG.actions.runTrack1Pipeline()">Run Track 1 Pipeline</button>
               <button class="btn btn-sm" onclick="MG.actions.loadTrack1Overview()">Refresh Track 1</button>
             </div>
           </div>
+          <div id="track1JobStatus" class="surface-inset p-2 mb-2 text-xxs mono hidden"></div>
           <div id="track1TaskList" class="flex-col gap-2">
             <div class="surface-inset p-3 text-xs text-mut">No Track 1 Harbor packages loaded yet.</div>
           </div>
@@ -1546,6 +1553,42 @@ const MG = (() => {
           </div>
         `).join('');
       } catch (e) { ui.toast(`Track 1 overview error: ${e.message}`, 'error'); }
+    },
+    async runTrack1Pipeline() {
+      const statusEl = document.getElementById('track1JobStatus');
+      const btn = document.getElementById('btnRunTrack1');
+      const mode = document.getElementById('track1AgentMode')?.value || 'naive_baseline';
+      try {
+        if (btn) btn.disabled = true;
+        if (statusEl) {
+          statusEl.classList.remove('hidden');
+          statusEl.innerText = `Starting Track 1 pipeline (agent_mode=${mode})...`;
+        }
+        const start = await api.request('/api/track1/run', {
+          method: 'POST',
+          body: JSON.stringify({ repo_path: 'preset_click', agent_mode: mode, export_harbor: true })
+        });
+        const jobId = start.job_id;
+        const poll = async () => {
+          const job = await api.request(`/api/jobs/${encodeURIComponent(jobId)}`);
+          if (statusEl) statusEl.innerText = `[${job.job_id}] ${job.status.toUpperCase()}: ${job.progress}`;
+          if (job.status === 'completed') {
+            if (btn) btn.disabled = false;
+            ui.toast(`Track 1 pipeline completed (${job.result?.tasks_processed || 0} tasks).`, 'success');
+            await actions.loadTrack1Overview();
+          } else if (job.status === 'failed') {
+            if (btn) btn.disabled = false;
+            ui.toast(`Track 1 pipeline failed: ${job.error || 'unknown error'}`, 'error');
+          } else {
+            setTimeout(poll, 2000);
+          }
+        };
+        setTimeout(poll, 1500);
+      } catch (e) {
+        if (btn) btn.disabled = false;
+        if (statusEl) statusEl.innerText = `Error: ${e.message}`;
+        ui.toast(`Track 1 run error: ${e.message}`, 'error');
+      }
     },
     async inspectTrack1Task(taskId) {
       try {

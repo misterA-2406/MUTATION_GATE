@@ -63,6 +63,52 @@ def test_agent_probe_honest_telemetry_and_naive_baseline():
         assert llm_probe.pass_fail == "error"
 
 
+def test_agent_probe_llm_mode_uses_generated_code_not_reference(monkeypatch):
+    """Verify runner_name='llm' with an API key executes LLM-generated code, never reference solution_code."""
+    import io
+    import json
+    from unittest.mock import patch
+
+    monkeypatch.setenv("MUTATIONGATE_LLM_API_KEY", "sk-test-dummy-key")
+    spec = TaskSpec(
+        task_id="t_llm_mock",
+        title="Double",
+        repository_context="test",
+        repository_path="",
+        repository_name="test",
+        problem_description="Return 2 * x",
+        existing_behavior="",
+        expected_behavior="",
+    )
+    ref_solution = "def double(x): return x * 2\n"
+    test_code = "from solution import double\ndef test_d():\n    assert double(3) == 6\n"
+
+    # Case 1: LLM generates WRONG code -> must FAIL even though ref_solution passes!
+    wrong_payload = json.dumps({
+        "model": "gpt-4o-mini-test",
+        "choices": [{"message": {"content": "```python\ndef double(x): return x + 1\n```"}}],
+        "usage": {"prompt_tokens": 12, "completion_tokens": 8, "total_tokens": 20},
+    }).encode("utf-8")
+
+    class _FakeResp:
+        def __init__(self, data: bytes):
+            self._buf = io.BytesIO(data)
+        def read(self):
+            return self._buf.read()
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            pass
+
+    with patch("urllib.request.urlopen", return_value=_FakeResp(wrong_payload)):
+        res = AgentProbe(AgentProbeConfig(runner_name="llm", timeout_seconds=10)).run(spec, ref_solution, test_code)
+    assert res.pass_fail == "fail"
+    assert res.token_info_estimated is False
+    assert res.token_info["total_tokens"] == 20
+    assert res.reproducibility_metadata["live_llm"] is True
+    assert res.reproducibility_metadata["model_identity"] if "model_identity" in res.reproducibility_metadata else res.reproducibility_metadata["agent_model"] == "gpt-4o-mini-test"
+
+
 def test_repo_patch_mutation_runs_on_click_task():
     """Verify MutationRunner mutates patched Click files and kills mutants."""
     patch = (TASK1_DIR / "solution" / "fix.patch").read_text(encoding="utf-8")

@@ -1,0 +1,15 @@
+.venv/
+.git/
+.pytest_cache/
+__pycache__/
+*.pyc
+repos/
+*.zip
+*.mp4
+*.log
+*.tmp
+test_ingestion_output.json
+artifacts/demo_nop/
+artifacts/demo_oracle/
+artifacts/harbor_validation/probe_nop/
+artifacts/harbor_validation/probe_oracle/

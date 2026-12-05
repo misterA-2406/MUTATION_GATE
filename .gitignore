@@ -32,6 +32,8 @@ artifacts/harbor_validation/probe_oracle/
 # Temporary and log files
 *.tmp
 *.log
+*.db
+artifacts/mutationgate.db
 *_output.json
 mutationgate_repos/
 temp/

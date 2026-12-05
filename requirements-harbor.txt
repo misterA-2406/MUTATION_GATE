@@ -1,0 +1,3 @@
+# Optional Harbor 0.25.x CLI & container validation dependencies
+-r requirements.txt
+harbor==0.25.0

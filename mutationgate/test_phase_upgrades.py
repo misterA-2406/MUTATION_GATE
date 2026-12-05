@@ -48,11 +48,19 @@ def test_preflight_rejects_starter_passes_flaky_and_leak():
     assert res_starter.preflight_result is not None
     assert res_starter.preflight_result.fail_to_pass_ok is False
 
-    # 2. Flaky test -> REJECTED
+    # 2. Flaky test -> REJECTED (toggles pass/fail across invocations via a local counter)
     res_flaky = gate.evaluate(
         _spec("pf_flaky"),
         solution_code="def one():\n    return 1\n",
-        test_code="import random\nfrom solution import one\ndef test_f():\n    assert one() == random.choice([1, 2])\n",
+        test_code=(
+            "from pathlib import Path\n"
+            "from solution import one\n"
+            "def test_f():\n"
+            "    p = Path('flaky_count.txt')\n"
+            "    n = int(p.read_text()) + 1 if p.exists() else 1\n"
+            "    p.write_text(str(n))\n"
+            "    assert one() == (1 if n % 2 == 1 else 2)\n"
+        ),
     )
     assert res_flaky.decision == TriadGateDecision.REJECTED
     assert res_flaky.preflight_result is not None

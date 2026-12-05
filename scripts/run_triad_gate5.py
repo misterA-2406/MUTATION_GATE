@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import ast
 import json
+import re
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Set
 
 from mutationgate.agent_probe import AgentProbe, AgentProbeConfig
 from mutationgate.mutation import MutationConfig, MutationRunner
@@ -16,6 +21,67 @@ CLICK_REPO = Path("repos/click")
 TASKS_ROOT = Path("artifacts/generated_tasks")
 HARBOR_SUMMARY = Path("artifacts/harbor_validation/summary.json")
 TRIAD_OUT = Path("artifacts/triad")
+
+
+def _extract_patched_python_source(repo_path: Path, git_patch: str) -> str:
+    """Apply git_patch in an isolated temp copy and return only AST definitions touched by the patch."""
+    touched_lines: Dict[str, Set[int]] = {}
+    cur_file: str | None = None
+    cur_line = 0
+    for ln in git_patch.splitlines():
+        if ln.startswith("+++ b/"):
+            cur_file = ln[6:].strip()
+            if cur_file.endswith(".py"):
+                touched_lines.setdefault(cur_file, set())
+            else:
+                cur_file = None
+        elif ln.startswith("@@ ") and cur_file:
+            m = re.search(r"\+(\d+)(?:,\d+)?", ln)
+            if m:
+                cur_line = int(m.group(1))
+        elif cur_file and ln.startswith("+") and not ln.startswith("+++"):
+            touched_lines[cur_file].add(cur_line)
+            cur_line += 1
+        elif cur_file and not ln.startswith("-"):
+            cur_line += 1
+
+    if not touched_lines:
+        return ""
+    with tempfile.TemporaryDirectory(prefix="mg_oracle_src_") as tmpdir:
+        work_repo = Path(tmpdir) / "repo"
+        shutil.copytree(
+            repo_path,
+            work_repo,
+            ignore=shutil.ignore_patterns(".pytest_cache", "__pycache__", "*.pyc"),
+        )
+        pfile = Path(tmpdir) / "fix.patch"
+        pfile.write_text(git_patch, encoding="utf-8", newline="\n")
+        subprocess.run(
+            ["git", "-C", str(work_repo), "apply", str(pfile)],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=15,
+        )
+        chunks: List[str] = []
+        for rel, line_set in touched_lines.items():
+            fpath = work_repo / rel
+            if not fpath.exists():
+                continue
+            src = fpath.read_text(encoding="utf-8", errors="ignore")
+            try:
+                tree = ast.parse(src)
+                for node in tree.body:
+                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                        start = getattr(node, "lineno", 0)
+                        end = getattr(node, "end_lineno", start)
+                        if any(start <= ln <= end for ln in line_set):
+                            seg = ast.get_source_segment(src, node)
+                            if seg:
+                                chunks.append(seg)
+            except SyntaxError:
+                chunks.append(src)
+        return "\n\n".join(chunks)
 
 
 def main() -> None:
@@ -48,10 +114,11 @@ def main() -> None:
             feature_test_code=feat_code,
         )
 
-        # Signal 2: OracleShield static semantic checks
+        # Signal 2: OracleShield static semantic checks on actual patched Python files
+        patched_python = _extract_patched_python_source(CLICK_REPO, git_patch)
         oracle_checks = shield.run_all_checks(
             test_code=feat_code,
-            solution_code=git_patch,
+            solution_code=patched_python,
             module_name="click",
         )
         oracle_hard_fails = [

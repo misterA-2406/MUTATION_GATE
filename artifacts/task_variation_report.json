@@ -45,7 +45,7 @@
       "novelty_verified": true,
       "differences_from_other_tasks": "Extends the ParamType conversion and type-system subsystem (types.py) with new unit-parsing semantics.",
       "remaining_limitations": [
-        "Validated via local isolated pre-flight only; Gate 4 Harbor Docker NOP/Oracle validation pending."
+        "Harbor 0.25.0 Docker NOP (0.0) and Oracle (1.0) validated; live external LLM coding-agent evaluation requires MUTATIONGATE_LLM_API_KEY."
       ]
     },
     {
@@ -84,7 +84,7 @@
       "novelty_verified": true,
       "differences_from_other_tasks": "Modifies cross-option parse-time validation rules in core.py (distinct from type conversion).",
       "remaining_limitations": [
-        "Validated via local isolated pre-flight only; Gate 4 Harbor Docker NOP/Oracle validation pending."
+        "Harbor 0.25.0 Docker NOP (0.0) and Oracle (1.0) validated; live external LLM coding-agent evaluation requires MUTATIONGATE_LLM_API_KEY."
       ]
     },
     {
@@ -123,7 +123,7 @@
       "novelty_verified": true,
       "differences_from_other_tasks": "Extends Group dispatch lifecycle in core.py before subcommand execution.",
       "remaining_limitations": [
-        "Validated via local isolated pre-flight only; Gate 4 Harbor Docker NOP/Oracle validation pending."
+        "Harbor 0.25.0 Docker NOP (0.0) and Oracle (1.0) validated; live external LLM coding-agent evaluation requires MUTATIONGATE_LLM_API_KEY."
       ]
     },
     {
@@ -164,7 +164,7 @@
       "novelty_verified": true,
       "differences_from_other_tasks": "Extends CLI formatting/introspection output rather than parsing, types, or dispatch hooks.",
       "remaining_limitations": [
-        "Validated via local isolated pre-flight only; Gate 4 Harbor Docker NOP/Oracle validation pending."
+        "Harbor 0.25.0 Docker NOP (0.0) and Oracle (1.0) validated; live external LLM coding-agent evaluation requires MUTATIONGATE_LLM_API_KEY."
       ]
     },
     {
@@ -203,7 +203,7 @@
       "novelty_verified": true,
       "differences_from_other_tasks": "Modifies Context initialization and default-resolution precedence.",
       "remaining_limitations": [
-        "Validated via local isolated pre-flight only; Gate 4 Harbor Docker NOP/Oracle validation pending."
+        "Harbor 0.25.0 Docker NOP (0.0) and Oracle (1.0) validated; live external LLM coding-agent evaluation requires MUTATIONGATE_LLM_API_KEY."
       ]
     }
   ]

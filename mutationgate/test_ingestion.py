@@ -1,101 +1,65 @@
-"""Test script for repository ingestion."""
+"""Deterministic repository ingestion tests (offline-safe, cross-platform)."""
 
-import sys
-sys.path.insert(0, '.')
-
-from mutationgate.ingestion import RepositoryIngestor, CandidateTask
 import json
+from pathlib import Path
+
+from mutationgate.ingestion import RepositoryIngestor
+
+
+CLICK_REPO = Path("repos/click")
+EXPECTED_CLICK_SHA = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
 
 
 def test_local_repo():
-    """Test with a local repository if available."""
-    # Look for any Python repo in common locations
-    import os
-    test_paths = [
-        "/tmp/test_repo",
-        os.path.expanduser("~/test_repo"),
-    ]
-
-    for path in test_paths:
-        if os.path.exists(path):
-            print(f"Found test repo at {path}")
-            return path
-
-    return None
-
-
-def test_with_clone():
-    """Test by cloning a small known repository."""
+    """Verify RepositoryIngestor extracts AST metadata and candidates from pinned repos/click."""
+    assert CLICK_REPO.exists(), "repos/click must exist (run scripts/setup_click_repo.py)"
     ingestor = RepositoryIngestor()
+    metadata = ingestor.ingest_repository(str(CLICK_REPO), is_remote=False)
 
-    # Use a small, well-known Python repo for testing
-    test_repos = [
-        "https://github.com/psf/requests",  # Too large
-        "https://github.com/pallets/click",  # Medium
-    ]
+    assert metadata.name == "click"
+    assert metadata.commit_sha == EXPECTED_CLICK_SHA
+    assert metadata.is_approved_repo is True
+    assert metadata.approved_repo_id == "pallets/click"
+    assert metadata.has_tests is True
+    assert len(metadata.python_files) > 0
+    assert len(metadata.functions) > 0
+    assert len(metadata.classes) > 0
 
-    for repo_url in test_repos:
-        try:
-            print(f"Cloning {repo_url}...")
-            metadata = ingestor.ingest_repository(repo_url, is_remote=True)
-            print(f"Success! Analyzed {metadata.name}")
-            print(f"Python files: {len(metadata.python_files)}")
-            print(f"Test files: {len(metadata.test_files)}")
-            print(f"Modules: {len(metadata.modules)}")
-            print(f"Functions: {len(metadata.functions)}")
-            print(f"Classes: {len(metadata.classes)}")
+    candidates = ingestor.extract_candidate_tasks(metadata)
+    assert len(candidates) > 0
 
-            candidates = ingestor.extract_candidate_tasks(metadata)
-            print(f"\nExtracted {len(candidates)} candidate tasks:")
-            for c in candidates[:5]:
-                print(f"  - {c.title} ({c.task_type}, {c.complexity_estimate})")
 
-            # Save output
-            output = {
-                "metadata": {
-                    "name": metadata.name,
-                    "path": metadata.path,
-                    "python_files": metadata.python_files[:20],  # Truncate
-                    "test_files": metadata.test_files,
-                    "modules": metadata.modules,
-                    "functions": metadata.functions[:20],
-                    "classes": metadata.classes
-                },
-                "candidates": [
-                    {
-                        "id": c.id,
-                        "title": c.title,
-                        "description": c.description,
-                        "task_type": c.task_type,
-                        "complexity_estimate": c.complexity_estimate,
-                        "files_involved": c.files_involved,
-                        "acceptance_criteria": c.acceptance_criteria
-                    }
-                    for c in candidates
-                ]
+def test_with_clone(tmp_path):
+    """Verify ingestion serialization and workspace isolation without network calls."""
+    ingestor = RepositoryIngestor(workspace_dir=str(tmp_path))
+    metadata = ingestor.ingest_repository(str(CLICK_REPO), is_remote=False)
+    candidates = ingestor.extract_candidate_tasks(metadata)
+
+    output = {
+        "metadata": {
+            "name": metadata.name,
+            "commit_sha": metadata.commit_sha,
+            "python_files": metadata.python_files[:20],
+            "test_files_count": len(metadata.test_files),
+            "modules_count": len(metadata.modules),
+            "functions_count": len(metadata.functions),
+            "classes_count": len(metadata.classes),
+        },
+        "candidates": [
+            {
+                "id": c.id,
+                "title": c.title,
+                "task_type": c.task_type,
+                "complexity_estimate": c.complexity_estimate,
+                "files_involved": c.files_involved,
+                "acceptance_criteria": c.acceptance_criteria,
             }
+            for c in candidates
+        ],
+    }
 
-            with open("test_ingestion_output.json", "w") as f:
-                json.dump(output, f, indent=2)
-
-            print("\nOutput saved to test_ingestion_output.json")
-            return
-
-        except Exception as e:
-            print(f"Failed to clone {repo_url}: {e}")
-            continue
-
-    return
-
-
-if __name__ == "__main__":
-    # Try local first
-    local = test_local_repo()
-    if local:
-        ingestor = RepositoryIngestor()
-        metadata = ingestor.ingest_repository(local)
-        candidates = ingestor.extract_candidate_tasks(metadata)
-        print(f"Local repo: {len(candidates)} candidates")
-    else:
-        print("No local test repo found, trying remote clone...")
-        test_with_clone()
+    out_file = tmp_path / "test_ingestion_output.json"
+    out_file.write_text(json.dumps(output, indent=2), encoding="utf-8")
+    loaded = json.loads(out_file.read_text(encoding="utf-8"))
+    assert loaded["metadata"]["commit_sha"] == EXPECTED_CLICK_SHA
+    assert len(loaded["candidates"]) > 0

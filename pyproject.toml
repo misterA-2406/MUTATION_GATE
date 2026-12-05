@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mutationgate"
+version = "1.0.0"
+description = "Adaptive Triad Quality Gate & Track 1 Coding Task Factory"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi==0.165.1",
+    "opentelemetry-api==1.45.3",
+    "uvicorn==0.55.0",
+    "pydantic==2.14.4",
+    "httpx==0.28.1",
+    "GitPython==3.2.1",
+    "matplotlib==3.11.2",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest==9.2.0",
+]
+harbor = [
+    "harbor==0.25.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["mutationgate"]
+addopts = "-q"
