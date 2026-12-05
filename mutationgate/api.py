@@ -548,6 +548,15 @@ def get_track1_overview():
     }
 
 
+@app.get("/api/manifest")
+def get_verification_manifest():
+    """Return the authoritative FINAL_VERIFICATION_MANIFEST.json if present."""
+    manifest_path = Path("engineering/FINAL_VERIFICATION_MANIFEST.json")
+    if not manifest_path.exists():
+        raise HTTPException(status_code=404, detail="Verification manifest not found.")
+    return json.loads(manifest_path.read_text(encoding="utf-8"))
+
+
 @app.get("/api/track1/tasks/{task_id}")
 def get_track1_task_detail(task_id: str):
     """Inspect an exported Harbor 0.25.0 package, Harbor NOP/Oracle logs, and Triad evidence."""
@@ -562,15 +571,37 @@ def get_track1_task_detail(task_id: str):
     hdir = Path("artifacts/harbor_validation") / task_id
     triad_file = Path("artifacts/triad") / f"{task_id}.json"
 
+    existing_files = sorted(
+        p.relative_to(tdir).as_posix()
+        for p in tdir.rglob("*")
+        if p.is_file()
+    )
+
+    harbor_summary_path = Path("artifacts/harbor_validation/summary.json")
+    harbor_entry = None
+    if harbor_summary_path.exists():
+        hs = json.loads(harbor_summary_path.read_text(encoding="utf-8"))
+        harbor_entry = next((t for t in hs.get("tasks", []) if t.get("task_id") == task_id), None)
+
+    var_path = Path("artifacts/task_variation_report.json")
+    variation_entry = None
+    if var_path.exists():
+        vr = json.loads(var_path.read_text(encoding="utf-8"))
+        variation_entry = next((t for t in vr.get("tasks", []) if t.get("task_id") == task_id), None)
+
     return {
         "task_id": task_id,
+        "existing_files": existing_files,
         "package_files": {
             "instruction_md": (tdir / "instruction.md").read_text(encoding="utf-8") if (tdir / "instruction.md").exists() else "",
             "task_toml": (tdir / "task.toml").read_text(encoding="utf-8") if (tdir / "task.toml").exists() else "",
             "dockerfile": (tdir / "environment" / "Dockerfile").read_text(encoding="utf-8") if (tdir / "environment" / "Dockerfile").exists() else "",
             "fix_patch": (tdir / "solution" / "fix.patch").read_text(encoding="utf-8") if (tdir / "solution" / "fix.patch").exists() else "",
+            "solve_sh": (tdir / "solution" / "solve.sh").read_text(encoding="utf-8") if (tdir / "solution" / "solve.sh").exists() else "",
             "fail_to_pass": json.loads((tdir / "tests" / "fail_to_pass.json").read_text(encoding="utf-8")) if (tdir / "tests" / "fail_to_pass.json").exists() else [],
             "pass_to_pass": json.loads((tdir / "tests" / "pass_to_pass.json").read_text(encoding="utf-8")) if (tdir / "tests" / "pass_to_pass.json").exists() else [],
+            "run_eval_py": (tdir / "tests" / "run_eval.py").read_text(encoding="utf-8") if (tdir / "tests" / "run_eval.py").exists() else "",
+            "test_sh": (tdir / "tests" / "test.sh").read_text(encoding="utf-8") if (tdir / "tests" / "test.sh").exists() else "",
             "feature_test_name": feat_files[0].name if feat_files else None,
             "feature_test_code": feat_files[0].read_text(encoding="utf-8") if feat_files else "",
         },
@@ -578,6 +609,8 @@ def get_track1_task_detail(task_id: str):
             "nop_cli_log": (hdir / "nop_cli.log").read_text(encoding="utf-8", errors="ignore")[-4000:] if (hdir / "nop_cli.log").exists() else None,
             "oracle_cli_log": (hdir / "oracle_cli.log").read_text(encoding="utf-8", errors="ignore")[-4000:] if (hdir / "oracle_cli.log").exists() else None,
         },
+        "harbor_summary": harbor_entry,
+        "variation_metadata": variation_entry,
         "triad_evidence": json.loads(triad_file.read_text(encoding="utf-8")) if triad_file.exists() else None,
     }
 
