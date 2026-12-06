@@ -143,6 +143,10 @@ def main() -> None:
         harbor_entry = harbor_map.get(task_id, {})
         harbor_ok = bool(harbor_entry.get("passed"))
 
+        # Track 1 Harbor-verified gate uses a strict binary threshold (mutation_score >= 0.40,
+        # flag_margin=0.0) once Harbor nop=0.0 / oracle=1.0 passes. By contrast, QualityGate.evaluate()
+        # applies QualityGateConfig.flag_margin=0.10 (flagging 0.40 <= score < 0.50, such as
+        # track1_types_new_param_type_42 at 0.417, as borderline for manual review).
         verdict = (
             "ACCEPTED"
             if (harbor_ok and mut_res.mutation_score >= 0.4 and not oracle_hard_fails and naive_res.pass_fail == "fail")

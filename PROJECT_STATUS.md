@@ -24,7 +24,7 @@
 | **B-M10: Dashboard & API** | ✅ Verified | Nov 28 | FastAPI backend, REST endpoints, SPA Web UI dashboard (`test_b_m10.py` 7/7 pass) |
 | **B-M11: Final Demo Packaging** | ✅ Ready | Nov 28 | Live demo scripts, Judge Q&A guide, submission package |
 
-**Total Test Suite Verification:** **68 passed in 66.26s**, 0 failed, 0 skipped.
+**Total Test Suite Verification:** **113 passed** (`pytest mutationgate -q`, 0 failed, 0 skipped; up from 68 in the initial Nov 28 milestone baseline).
 
 ---
 
@@ -88,4 +88,4 @@
 | Nov 28 | B-M8 | Built Triad Quality Gate & Harbor exporter | ✅ |
 | Nov 28 | B-M9 | Built Calibration Engine & generated artifacts | ✅ |
 | Nov 28 | B-M10 | Built FastAPI backend, REST API & Web Dashboard | ✅ |
-| **Nov 28** | **Full Suite** | **68/68 Tests Passing across all 10 milestones** | ✅ **100%** |
+| **Nov 28** | **Full Suite** | **68/68 Tests Passing across B-M1–B-M10 (expanded to 113/113 in final release)** | ✅ **100%** |

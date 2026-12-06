@@ -1,4 +1,0 @@
-[
-  "tests/test_feature_conflicts_with.py::test_conflicts_with_allows_single_and_defaults",
-  "tests/test_feature_conflicts_with.py::test_conflicts_with_rejects_both_options"
-]

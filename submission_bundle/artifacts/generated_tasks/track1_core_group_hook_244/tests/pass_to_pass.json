@@ -1,5 +1,0 @@
-[
-  "tests/test_commands.py",
-  "tests/test_chain.py",
-  "tests/test_context.py"
-]

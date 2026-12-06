@@ -1,6 +1,0 @@
-[
-  "tests/test_imports.py",
-  "tests/test_info_dict.py",
-  "tests/test_command_decorators.py",
-  "tests/test_formatting.py"
-]

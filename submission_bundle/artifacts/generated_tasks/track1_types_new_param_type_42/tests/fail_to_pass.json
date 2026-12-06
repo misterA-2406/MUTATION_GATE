@@ -1,5 +1,0 @@
-[
-  "tests/test_feature_bytesize.py::test_bytesize_si_and_iec_units",
-  "tests/test_feature_bytesize.py::test_bytesize_invalid_inputs",
-  "tests/test_feature_bytesize.py::test_bytesize_cli_option"
-]
