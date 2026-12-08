@@ -153,3 +153,48 @@ def test_workbench_ui_security_a11y_polling_and_graph_guards():
     # Priority 6: API token header forwarding
     assert "X-MutationGate-Token" in html
     assert "settingApiToken" in html
+
+
+def test_public_mode_exposes_readonly_evidence_but_protects_execution(monkeypatch):
+    """Under MUTATIONGATE_PUBLIC_MODE=1 with MUTATIONGATE_API_TOKEN set, Evidence GETs work without a token while POST/job routes return 401."""
+    monkeypatch.setenv("MUTATIONGATE_PUBLIC_MODE", "1")
+    monkeypatch.setenv("MUTATIONGATE_API_TOKEN", "render-public-secret")
+
+    readonly_evidence_gets = [
+        "/api/health",
+        "/",
+        "/api/profiles",
+        "/api/calibration/summary",
+        "/api/workspace/summary",
+        "/api/evidence/vault",
+        "/api/track1/overview",
+        "/api/track1/live",
+        "/api/manifest",
+        "/api/track1/tasks/track1_core_cli_option_rule_143",
+    ]
+    for path in readonly_evidence_gets:
+        assert client.get(path).status_code == 200, f"Expected public 200 without token on {path}"
+
+    protected_routes = [
+        ("GET", "/api/jobs", None),
+        ("POST", "/api/ingest", {"repo_path": "preset_click"}),
+        ("POST", "/api/track1/plan", {"repo_path": "preset_click"}),
+        ("POST", "/api/track1/run", {"repo_path": "preset_click"}),
+        ("POST", "/api/track1/tasks/track1_core_cli_option_rule_143/validate-harbor", None),
+        (
+            "POST",
+            "/api/quality-gate/evaluate",
+            {
+                "task_id": "auth_check",
+                "title": "auth check",
+                "problem_description": "auth check",
+                "requirements": ["r1"],
+                "acceptance_criteria": ["a1"],
+                "solution_code": "def f(): return 1",
+                "test_code": "def test_f(): assert True",
+            },
+        ),
+    ]
+    for method, path, payload in protected_routes:
+        resp = client.request(method, path, json=payload) if payload is not None else client.request(method, path)
+        assert resp.status_code == 401, f"Expected 401 without token on {method} {path}, got {resp.status_code}"

@@ -83,6 +83,16 @@ def _require_api_token(
     if supplied != expected:
         raise HTTPException(status_code=401, detail="Unauthorized: invalid or missing API token.")
 
+
+def _require_api_token_unless_public_evidence(
+    authorization: Optional[str] = Header(default=None),
+    x_mutationgate_token: Optional[str] = Header(default=None),
+) -> None:
+    """Allow read-only Evidence Mode GET routes when MUTATIONGATE_PUBLIC_MODE=1; otherwise enforce API token."""
+    if os.environ.get("MUTATIONGATE_PUBLIC_MODE", "0").strip() == "1":
+        return
+    _require_api_token(authorization=authorization, x_mutationgate_token=x_mutationgate_token)
+
 # ---------------------------------------------------------------------------
 # Request & Response Schemas
 # ---------------------------------------------------------------------------
@@ -339,7 +349,7 @@ def get_evaluation_history(task_id: str):
     }
 
 
-@app.get("/api/workspace/summary", dependencies=[Depends(_require_api_token)])
+@app.get("/api/workspace/summary", dependencies=[Depends(_require_api_token_unless_public_evidence)])
 def get_workspace_summary():
     """Return genuine workbench metrics aggregated from ingested repos and evaluation history."""
     total_candidates = sum(len(r["candidates"]) for r in INGESTED_REPOS.values())
@@ -400,7 +410,7 @@ def get_workspace_summary():
     }
 
 
-@app.get("/api/repo/file", dependencies=[Depends(_require_api_token)])
+@app.get("/api/repo/file", dependencies=[Depends(_require_api_token_unless_public_evidence)])
 def get_repo_file(repo_path: str, file_path: str):
     """Safely read a source file from an ingested repository for source-code preview."""
     if repo_path not in INGESTED_REPOS:
@@ -420,7 +430,7 @@ def get_repo_file(repo_path: str, file_path: str):
     }
 
 
-@app.get("/api/evidence/vault", dependencies=[Depends(_require_api_token)])
+@app.get("/api/evidence/vault", dependencies=[Depends(_require_api_token_unless_public_evidence)])
 def get_evidence_vault():
     """Return all recorded evidence artifacts linked to their generating evaluations."""
     items: List[Dict[str, Any]] = []
@@ -508,7 +518,7 @@ def get_calibration_chart():
 # High-Density Web UI Dashboard (SPA)
 # ---------------------------------------------------------------------------
 
-@app.get("/api/track1/overview", dependencies=[Depends(_require_api_token)])
+@app.get("/api/track1/overview", dependencies=[Depends(_require_api_token_unless_public_evidence)])
 def get_track1_overview():
     """Return real Track 1 Click repository, variation, Harbor 0.25.0, and Triad summaries."""
     var_path = Path("artifacts/task_variation_report.json")
@@ -550,7 +560,7 @@ def get_track1_overview():
     }
 
 
-@app.get("/api/track1/live", dependencies=[Depends(_require_api_token)])
+@app.get("/api/track1/live", dependencies=[Depends(_require_api_token_unless_public_evidence)])
 def get_track1_live_results():
     """Return persisted live Track 1 task records and recent pipeline jobs from SQLite."""
     tasks = STATE_STORE.list_track1_tasks()
@@ -563,7 +573,7 @@ def get_track1_live_results():
     }
 
 
-@app.get("/api/manifest", dependencies=[Depends(_require_api_token)])
+@app.get("/api/manifest", dependencies=[Depends(_require_api_token_unless_public_evidence)])
 def get_verification_manifest():
     """Return the authoritative FINAL_VERIFICATION_MANIFEST.json if present."""
     manifest_path = Path("engineering/FINAL_VERIFICATION_MANIFEST.json")
@@ -572,7 +582,7 @@ def get_verification_manifest():
     return json.loads(manifest_path.read_text(encoding="utf-8"))
 
 
-@app.get("/api/track1/tasks/{task_id}", dependencies=[Depends(_require_api_token)])
+@app.get("/api/track1/tasks/{task_id}", dependencies=[Depends(_require_api_token_unless_public_evidence)])
 def get_track1_task_detail(task_id: str):
     """Inspect an exported Harbor 0.25.0 package, resolved Harbor NOP/Oracle artifacts, and Triad evidence."""
     if not task_id or "/" in task_id or "\\" in task_id or ".." in task_id:
